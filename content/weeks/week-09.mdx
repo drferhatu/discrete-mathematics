@@ -1,0 +1,500 @@
+---
+week: 9
+title: "Relations and Functions"
+description: "Fifteen short capsules: what a relation is, its four properties, equivalence relations and partial orders; then what a function is, one-to-one, onto and bijective functions, composition and inverses."
+module: m4
+status: ready
+reading: "Rosen 2.3, 9.1, 9.5"
+lab: lab-08
+objectives:
+  - "Write a relation as a set of ordered pairs, as a table and as an arrow picture."
+  - "Decide whether a relation is reflexive, symmetric, antisymmetric or transitive, and say which pair breaks a property."
+  - "Recognise an equivalence relation and list its classes; recognise a partial order."
+  - "Decide whether a rule is a function, and name its domain, codomain and range."
+  - "Decide whether a function is one-to-one, onto or bijective."
+  - "Compose two functions, and find the inverse of a bijection."
+wow:
+  title: "Every table in every database is a relation, and every key is a function."
+  text: "In 1970 Edgar Codd proposed storing data as relations, the same sets of pairs you meet in capsule 1. The idea became SQL. When you declare a primary key, you are promising that the table is a function: one key, exactly one row."
+industry:
+  - {"t": "Relational databases", "d": "A table is a relation. A primary key makes it a function from key to row."}
+  - {"t": "Hash tables", "d": "A hash function sends many possible keys to a few buckets, so it cannot be one-to-one. That is why collisions must be handled."}
+  - {"t": "Version control", "d": "“Commit A is an ancestor of commit B” is a partial order: reflexive, antisymmetric and transitive."}
+slides: []
+resources:
+  - {"title": "Book of Proof (Richard Hammack)", "url": "https://richardhammack.github.io/BookOfProof/", "note": "Chapters 11–12, relations and functions"}
+  - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Section 0.4, functions"}
+  - {"title": "Mathematics for Computer Science (Lehman, Leighton, Meyer)", "url": "https://courses.csail.mit.edu/6.042/spring18/mcs.pdf", "note": "Chapter 4.3–4.4"}
+tags: ["relation", "reflexive", "symmetric", "antisymmetric", "transitive", "equivalence relation", "equivalence class", "partial order", "function", "domain", "codomain", "range", "injective", "surjective", "bijective", "composition", "inverse", "floor", "ceiling"]
+---
+
+import ArrowDiagrams from '@/components/ArrowDiagrams.astro';
+import RelationLab from '@/components/RelationLab.astro';
+
+## How to read these notes
+
+This week has two parts and fifteen **capsules**. One capsule, one idea. Every capsule has the same four parts:
+
+- **Idea**: the concept in one sentence.
+- **Definition**: the exact meaning.
+- **Example**: one small case.
+- **Quick check**: one question for you. Answer it before you open the solution.
+
+You need only one thing from last week: an **ordered pair** $(a, b)$ has a first and a second element, and $A \times B$ is the set of all pairs with $a \in A$ and $b \in B$.
+
+## Part 1 · Relations
+
+### Capsule 1 · What is a relation?
+
+**Idea.** A relation says **who is connected to whom**.
+
+Think of “follows” on a social network. Ada follows Can. Can follows Ada. Deniz follows Ada. We can write each connection as an ordered pair:
+
+$$
+R = \{(\text{Ada}, \text{Can}),\ (\text{Can}, \text{Ada}),\ (\text{Deniz}, \text{Ada})\}.
+$$
+
+That set of pairs **is** the relation. Nothing more.
+
+> [!definition] Relation
+> A **relation from $A$ to $B$** is a subset of $A \times B$: a set of ordered pairs $(a, b)$ with $a \in A$ and $b \in B$.
+> If $(a, b) \in R$, we say “$a$ is related to $b$” and write $a \mathrel{R} b$.
+> A **relation on $A$** is a relation from $A$ to $A$.
+
+**Example.** Let $A = \{1, 2, 3\}$ and let $R$ be “is less than”. Then $R = \{(1, 2), (1, 3), (2, 3)\}$. The pair $(1, 2)$ is in $R$ because $1 \lt 2$. The pair $(2, 1)$ is not, because $2 \lt 1$ is false. **Order matters.**
+
+> [!try] Quick check
+> Let $A = \{1, 2, 3, 4\}$. List the pairs of the relation “$a$ divides $b$” in which $a = 2$.
+>
+> <details><summary>Answer</summary>$(2, 2)$ and $(2, 4)$, because 2 divides 2 and 4, but not 1 or 3.</details>
+
+### Capsule 2 · Three ways to show a relation
+
+**Idea.** The same relation can be written as a **list**, a **table** or a **picture**.
+
+Take “is less than or equal to” on $\{1, 2, 3\}$.
+
+**1. A list of pairs.**
+
+$$
+R = \{(1,1), (1,2), (1,3), (2,2), (2,3), (3,3)\}
+$$
+
+**2. A table of 0s and 1s.** Rows are $a$, columns are $b$. Write 1 if $(a, b) \in R$.
+
+| $a \backslash b$ | 1 | 2 | 3 |
+|:-:|:-:|:-:|:-:|
+| **1** | 1 | 1 | 1 |
+| **2** | 0 | 1 | 1 |
+| **3** | 0 | 0 | 1 |
+
+**3. A picture with arrows.** Draw a dot for every element and an arrow from $a$ to $b$ for every pair. A pair $(a, a)$ becomes a **loop**: an arrow from a dot to itself.
+
+You will see the table and the picture side by side in the lab below capsule 6.
+
+> [!try] Quick check
+> In the table above, which cell tells you that $(3, 2) \notin R$?
+>
+> <details><summary>Answer</summary>Row 3, column 2. It contains 0.</details>
+
+### The four properties
+
+The next four capsules ask four yes/no questions about a relation **on one set $A$**. They are the heart of Part 1. For each one, remember the picture.
+
+### Capsule 3 · Reflexive
+
+**Idea.** **Everyone is related to themselves.**
+
+> [!definition] Reflexive
+> $R$ is **reflexive** if $(a, a) \in R$ for **every** $a \in A$.
+
+- **Picture:** every dot has a loop.
+- **Table:** the whole diagonal is 1.
+
+**Example.** “$\le$” is reflexive, because $a \le a$ is always true. “$\lt$” is **not** reflexive, because $1 \lt 1$ is false.
+
+> [!warning] “Every” means every
+> One missing loop is enough to break it. On $\{1, 2, 3\}$, the relation $\{(1,1), (2,2)\}$ is **not** reflexive: $(3, 3)$ is missing.
+
+> [!try] Quick check
+> Is “has the same birthday as” reflexive on the set of all people?
+>
+> <details><summary>Answer</summary>Yes. Everyone has the same birthday as themselves.</details>
+
+### Capsule 4 · Symmetric
+
+**Idea.** **Every arrow has a return arrow.**
+
+> [!definition] Symmetric
+> $R$ is **symmetric** if, whenever $(a, b) \in R$, also $(b, a) \in R$.
+
+- **Picture:** arrows always come in pairs, there and back.
+- **Table:** it is a mirror image across the diagonal.
+
+**Example.** “Is a friend of” on Facebook is symmetric: if Ada is Can’s friend, Can is Ada’s friend. “Follows” on Instagram is **not** symmetric: Deniz follows Ada, but Ada does not have to follow Deniz.
+
+> [!try] Quick check
+> Is $R = \{(1, 2), (2, 1), (2, 3)\}$ symmetric?
+>
+> <details><summary>Answer</summary>No. $(2, 3)$ is in $R$, but $(3, 2)$ is not.</details>
+
+### Capsule 5 · Antisymmetric
+
+**Idea.** **No two different elements point at each other.**
+
+> [!definition] Antisymmetric
+> $R$ is **antisymmetric** if, whenever $(a, b) \in R$ and $(b, a) \in R$, then $a = b$.
+
+- **Picture:** no two-way street between two **different** dots. Loops are allowed.
+
+**Example.** “$\le$” is antisymmetric. If $a \le b$ and $b \le a$, the only possibility is $a = b$. “Is a friend of” is **not** antisymmetric: Ada and Can point at each other, and they are different people.
+
+> [!warning] Antisymmetric is not “not symmetric”
+> They are two separate questions.
+>
+> | Relation on $\{1, 2, 3\}$ | Symmetric? | Antisymmetric? |
+> |---|:-:|:-:|
+> | $\{(1,2), (2,1)\}$ | yes | no |
+> | $\{(1,2)\}$ | no | yes |
+> | $\{(1,1), (2,2)\}$ | yes | yes |
+> | $\{(1,2), (2,1), (1,3)\}$ | no | no |
+
+> [!try] Quick check
+> Is “$a$ divides $b$” on $\{1, 2, 3, 4\}$ antisymmetric?
+>
+> <details><summary>Answer</summary>Yes. If $a$ divides $b$ and $b$ divides $a$ (for positive integers), then $a = b$.</details>
+
+### Capsule 6 · Transitive
+
+**Idea.** **If you can get there in two steps, you can get there in one.**
+
+> [!definition] Transitive
+> $R$ is **transitive** if, whenever $(a, b) \in R$ and $(b, c) \in R$, also $(a, c) \in R$.
+
+- **Picture:** every two-step path $a \to b \to c$ has a shortcut $a \to c$.
+
+**Example.** “Is taller than” is transitive: if Ada is taller than Can and Can is taller than Deniz, then Ada is taller than Deniz. “Is a friend of” is **not** transitive: a friend of your friend is not always your friend.
+
+> [!try] Quick check
+> Is $R = \{(1, 2), (2, 3)\}$ transitive?
+>
+> <details><summary>Answer</summary>No. $(1, 2)$ and $(2, 3)$ are in $R$, but the shortcut $(1, 3)$ is missing.</details>
+
+### Try all four properties
+
+Click the cells to build a relation on $\{1, 2, 3, 4\}$. The lab checks the four properties and tells you **which pair** breaks each one. Start with the ready-made relations. Then try to break a property with a single click.
+
+<RelationLab id="rel-week9" initial="leq" />
+
+### Capsule 7 · Equivalence relations
+
+**Idea.** An equivalence relation says “**is the same kind as**”, and it sorts the set into groups.
+
+> [!definition] Equivalence relation
+> A relation is an **equivalence relation** if it is **reflexive, symmetric and transitive**.
+
+**Example.** On the integers, let $a \mathrel{R} b$ mean “$a$ and $b$ have the same remainder when divided by 3”.
+
+- Reflexive: $a$ has the same remainder as itself. ✓
+- Symmetric: if $a$ has the same remainder as $b$, then $b$ has the same remainder as $a$. ✓
+- Transitive: if $a$ matches $b$ and $b$ matches $c$, then $a$ matches $c$. ✓
+
+So $R$ is an equivalence relation. It sorts the integers into three groups:
+
+| Remainder | Group |
+|:-:|---|
+| 0 | $\{\dots, -3, 0, 3, 6, 9, \dots\}$ |
+| 1 | $\{\dots, -2, 1, 4, 7, 10, \dots\}$ |
+| 2 | $\{\dots, -1, 2, 5, 8, 11, \dots\}$ |
+
+> [!definition] Equivalence class
+> The **equivalence class** of $a$, written $[a]$, is the set of all elements related to $a$.
+
+Here $[1] = \{\dots, -2, 1, 4, 7, \dots\}$, and $[4]$ is the same set.
+
+The classes always behave like the table above:
+
+- every element is in **exactly one** class;
+- two classes are either **identical** or have **nothing in common**.
+
+Such a split of a set into non-overlapping groups is called a **partition**. Sorting laundry by colour is a partition; “has the same colour as” is the equivalence relation behind it.
+
+> [!try] Quick check
+> On the set of students, is “is in the same year as” an equivalence relation? What are its classes?
+>
+> <details><summary>Answer</summary>Yes: it is reflexive, symmetric and transitive. The classes are the year groups: all first-year students, all second-year students, and so on.</details>
+
+### Capsule 8 · Partial orders
+
+**Idea.** A partial order says “**comes before or is equal to**”.
+
+> [!definition] Partial order
+> A relation is a **partial order** if it is **reflexive, antisymmetric and transitive**.
+
+**Examples.** “$\le$” on numbers. “$\subseteq$” on sets. “Divides” on positive integers.
+
+The word **partial** means that some pairs may not be comparable. With “divides”, neither $2 \mid 3$ nor $3 \mid 2$ holds. That is allowed.
+
+Compare the two recipes:
+
+| | Reflexive | Symmetric | Antisymmetric | Transitive |
+|---|:-:|:-:|:-:|:-:|
+| **Equivalence relation** (“same kind as”) | ✓ | ✓ | | ✓ |
+| **Partial order** (“comes before”) | ✓ | | ✓ | ✓ |
+
+> [!try] Quick check
+> Why is “$\lt$” on the integers **not** a partial order?
+>
+> <details><summary>Answer</summary>It is not reflexive: $a \lt a$ is never true.</details>
+
+## Part 2 · Functions
+
+### Capsule 9 · What is a function?
+
+**Idea.** A function is a machine: **one input in, exactly one output out.**
+
+Think of a vending machine. You press a button; you get one product. Pressing the same button always gives the same product. No button gives two products, and no button gives nothing.
+
+> [!definition] Function
+> A **function** $f$ from $A$ to $B$, written $f : A \to B$, gives **every** element of $A$ **exactly one** element of $B$.
+> We write $f(a) = b$.
+
+So there are two rules:
+
+1. **Every** input has an output. (No button does nothing.)
+2. **No** input has two outputs. (No button gives two products.)
+
+<ArrowDiagrams items={[
+  { title: 'a function', left: ['a', 'b', 'c'], right: ['1', '2', '3'], arrows: [[0, 0], [1, 0], [2, 2]], ok: true, note: 'Every input has exactly one arrow.' },
+  { title: 'not a function', left: ['a', 'b', 'c'], right: ['1', '2', '3'], arrows: [[0, 0], [2, 2]], ok: false, badLeft: [1], note: 'b has no output.' },
+  { title: 'not a function', left: ['a', 'b', 'c'], right: ['1', '2', '3'], arrows: [[0, 0], [0, 1], [1, 1], [2, 2]], ok: false, badLeft: [0], note: 'a has two outputs.' },
+]} caption="Look at the left side only: every element must have exactly one arrow leaving it." />
+
+Notice that in the first picture two inputs share the output 1, and nobody uses 2. Both are fine. The rules are only about the **inputs**.
+
+A function is a special kind of relation: the pairs are $(a, f(a))$, and every $a$ appears in exactly one pair.
+
+> [!try] Quick check
+> Each student has one student number. Is “student → student number” a function? Is “student → course they take” a function?
+>
+> <details><summary>Answer</summary>The first is a function: every student has exactly one number. The second is not: a student takes several courses, so one input would have many outputs.</details>
+
+### Capsule 10 · Domain, codomain and range
+
+**Idea.** Three sets describe a function: **where inputs come from, where outputs may land, and where they really land.**
+
+> [!definition] Domain, codomain, range
+> For $f : A \to B$:
+> - the **domain** is $A$, the set of all inputs;
+> - the **codomain** is $B$, the set of **allowed** outputs;
+> - the **range** is the set of outputs that **actually occur**: $\{f(a) \mid a \in A\}$.
+>
+> If $f(a) = b$, then $b$ is the **image** of $a$.
+
+**Example.** Let $f : \mathbb{Z} \to \mathbb{Z}$ with $f(x) = x^2$.
+
+- Domain: $\mathbb{Z}$.
+- Codomain: $\mathbb{Z}$.
+- Range: $\{0, 1, 4, 9, 16, \dots\}$. Numbers such as $2$ and $-1$ are allowed outputs, but they never occur.
+
+The range is always a subset of the codomain.
+
+Programmers know this already. In `def f(x: int) -> int`, the first `int` is the domain and the second `int` is the codomain.
+
+> [!try] Quick check
+> Let $A = \{a, b, c\}$, $B = \{1, 2, 3\}$, and $f(a) = 1$, $f(b) = 1$, $f(c) = 3$. What is the range?
+>
+> <details><summary>Answer</summary>$\{1, 3\}$. The value 2 is in the codomain but not in the range.</details>
+
+### Capsule 11 · One-to-one (injective)
+
+**Idea.** **Different inputs give different outputs.** Nobody shares.
+
+> [!definition] One-to-one (injective)
+> $f$ is **one-to-one** if $f(a) = f(b)$ implies $a = b$.
+> In other words: if $a \ne b$, then $f(a) \ne f(b)$.
+
+- **Picture:** no element on the right is hit by two arrows.
+
+**Example.** “Student → student number” is one-to-one: no two students share a number. “Student → birth month” is **not**: many students share a month.
+
+**Example with numbers.** $f(x) = 2x$ on the integers is one-to-one: if $2a = 2b$, then $a = b$. But $f(x) = x^2$ on the integers is not: $f(2) = f(-2) = 4$.
+
+> [!try] Quick check
+> Is $f(x) = x + 5$ on the integers one-to-one?
+>
+> <details><summary>Answer</summary>Yes. If $a + 5 = b + 5$, then $a = b$.</details>
+
+### Capsule 12 · Onto (surjective)
+
+**Idea.** **Every possible output is used.** Nobody is left out.
+
+> [!definition] Onto (surjective)
+> $f : A \to B$ is **onto** if for every $b \in B$ there is an $a \in A$ with $f(a) = b$.
+> In other words: the range is the **whole** codomain.
+
+- **Picture:** every element on the right is hit by at least one arrow.
+
+**Example.** $f(x) = x + 5$ from $\mathbb{Z}$ to $\mathbb{Z}$ is onto: to hit any $b$, use $a = b - 5$. But $f(x) = 2x$ from $\mathbb{Z}$ to $\mathbb{Z}$ is **not** onto: the output 3 is never produced.
+
+> [!warning] Onto depends on the codomain
+> $f(x) = 2x$ is not onto $\mathbb{Z}$. But the same rule from $\mathbb{Z}$ to the **even** integers is onto. Always ask: onto **what**?
+
+> [!try] Quick check
+> Is $f(x) = x^2$ from $\mathbb{Z}$ to $\mathbb{Z}$ onto?
+>
+> <details><summary>Answer</summary>No. For example, $-1$ is never an output, and neither is 2.</details>
+
+### Capsule 13 · Bijective
+
+**Idea.** **A perfect pairing**: one-to-one **and** onto.
+
+> [!definition] Bijection
+> $f$ is **bijective** (a **bijection**, or a **one-to-one correspondence**) if it is both one-to-one and onto.
+
+- **Picture:** every element on the right is hit by **exactly one** arrow.
+
+Think of a classroom where every student has a seat and every seat has a student. Nobody shares a seat, and no seat is empty. You know at once that there are as many students as seats, without counting. That is what a bijection tells you: **the two sets have the same size.**
+
+Here are the four possible cases side by side. This picture is worth remembering.
+
+<ArrowDiagrams items={[
+  { title: 'one-to-one, not onto', left: ['a', 'b'], right: ['1', '2', '3'], arrows: [[0, 0], [1, 2]], bad: [1], note: 'Nobody shares, but 2 is left out.' },
+  { title: 'onto, not one-to-one', left: ['a', 'b', 'c'], right: ['1', '2'], arrows: [[0, 0], [1, 0], [2, 1]], bad: [0], note: 'Everything is hit, but 1 is hit twice.' },
+  { title: 'bijective', left: ['a', 'b', 'c'], right: ['1', '2', '3'], arrows: [[0, 1], [1, 0], [2, 2]], ok: true, note: 'Each output is hit exactly once.' },
+  { title: 'neither', left: ['a', 'b', 'c'], right: ['1', '2', '3'], arrows: [[0, 0], [1, 0], [2, 2]], bad: [0, 1], note: '1 is hit twice and 2 is left out.' },
+]} caption="Look at the right side: count the arrows arriving at each element." />
+
+| Arrows arriving at each element of $B$ | Name |
+|---|---|
+| at most one | one-to-one (injective) |
+| at least one | onto (surjective) |
+| exactly one | bijective |
+
+> [!try] Quick check
+> $f : \mathbb{Z} \to \mathbb{Z}$, $f(x) = x + 5$. One-to-one? Onto? Bijective?
+>
+> <details><summary>Answer</summary>All three. We showed it is one-to-one in capsule 11 and onto in capsule 12, so it is a bijection.</details>
+
+### Capsule 14 · Composition
+
+**Idea.** **Do one function, then the other.**
+
+> [!definition] Composition
+> For $f : A \to B$ and $g : B \to C$, the **composition** $g \circ f : A \to C$ is
+> $(g \circ f)(a) = g(f(a))$.
+
+Read $g \circ f$ as “$g$ **after** $f$”. The function on the **right** runs first.
+
+**Example.** Let $f(x) = x + 1$ and $g(x) = 2x$.
+
+- $(g \circ f)(3) = g(f(3)) = g(4) = 8$. First add 1, then double.
+- $(f \circ g)(3) = f(g(3)) = f(6) = 7$. First double, then add 1.
+
+The results differ, so **the order matters**: in general $g \circ f \ne f \circ g$.
+
+In code, composition is a call inside a call: `g(f(x))`. A Unix pipeline such as `cat file | sort | uniq` is a composition of three functions.
+
+> [!try] Quick check
+> With the same $f$ and $g$, what is $(g \circ f)(0)$? And $(f \circ g)(0)$?
+>
+> <details><summary>Answer</summary>$(g \circ f)(0) = g(1) = 2$ and $(f \circ g)(0) = f(0) = 1$.</details>
+
+### Capsule 15 · Inverse
+
+**Idea.** **The undo button.**
+
+> [!definition] Inverse
+> If $f : A \to B$ is a **bijection**, its **inverse** $f^{-1} : B \to A$ sends each $b$ back to the one $a$ with $f(a) = b$.
+> So $f^{-1}(b) = a$ exactly when $f(a) = b$.
+
+In the picture, you simply **turn every arrow around**.
+
+**Why must $f$ be a bijection?** Turn the arrows around and check the two rules of a function:
+
+- If $f$ is not one-to-one, some $b$ gets **two** arrows going back. Rule 2 is broken.
+- If $f$ is not onto, some $b$ gets **no** arrow going back. Rule 1 is broken.
+
+Only a bijection survives.
+
+**Example.** $f(x) = x + 5$ on the integers is a bijection. To undo “add 5”, subtract 5: $f^{-1}(y) = y - 5$. Check: $f^{-1}(f(3)) = f^{-1}(8) = 3$. ✓
+
+**Example without an inverse.** $f(x) = x^2$ on the integers. What would $f^{-1}(4)$ be: $2$ or $-2$? There is no single answer, so there is no inverse.
+
+> [!industry] Where you meet this
+> **Encryption** must be a bijection: every message must be recoverable, so decryption is the inverse function. A **hash function** is the opposite case. It squeezes a huge set of inputs into a small set of outputs, so it cannot be one-to-one, and it cannot be undone. Two inputs with the same hash are called a **collision**. You will measure collisions in the lab.
+
+> [!try] Quick check
+> $f(x) = 2x + 1$ from $\mathbb{R}$ to $\mathbb{R}$ is a bijection. Find $f^{-1}$.
+>
+> <details><summary>Answer</summary>Solve $y = 2x + 1$ for $x$: $x = (y - 1)/2$. So $f^{-1}(y) = (y - 1)/2$.</details>
+
+### Two useful functions: floor and ceiling
+
+You will use these two all the time in computer science.
+
+- The **floor** $\lfloor x \rfloor$ rounds **down** to the nearest integer: $\lfloor 3.7 \rfloor = 3$, $\lfloor -1.2 \rfloor = -2$.
+- The **ceiling** $\lceil x \rceil$ rounds **up**: $\lceil 3.2 \rceil = 4$, $\lceil -1.2 \rceil = -1$.
+
+**Example.** You have 43 search results and show 10 per page. You need $\lceil 43 / 10 \rceil = 5$ pages. In Python: `math.ceil(43 / 10)`.
+
+## Summary on one page
+
+**Relations.** A relation is a set of ordered pairs.
+
+| Property | In one sentence | Breaks when … |
+|---|---|---|
+| Reflexive | everyone is related to themselves | some $(a, a)$ is missing |
+| Symmetric | every arrow has a return arrow | $(a, b)$ is in, $(b, a)$ is not |
+| Antisymmetric | no two-way street between different elements | $(a, b)$ and $(b, a)$ are both in, $a \ne b$ |
+| Transitive | every two-step path has a shortcut | $(a, b)$ and $(b, c)$ are in, $(a, c)$ is not |
+
+- **Equivalence relation** = reflexive + symmetric + transitive. It splits the set into classes (a partition).
+- **Partial order** = reflexive + antisymmetric + transitive.
+
+**Functions.** A function gives every input exactly one output.
+
+| Word | In one sentence |
+|---|---|
+| Domain / codomain / range | all inputs / allowed outputs / outputs that occur |
+| One-to-one (injective) | different inputs, different outputs |
+| Onto (surjective) | every allowed output occurs |
+| Bijective | both: a perfect pairing |
+| Composition $g \circ f$ | first $f$, then $g$ |
+| Inverse $f^{-1}$ | the undo button; exists only for bijections |
+
+## Practice
+
+> [!try] Exercises
+> 1. On $A = \{1, 2, 3\}$, list the pairs of $R = \{(a, b) \mid a + b \text{ is even}\}$. Draw its table.
+> 2. For $R = \{(1,1), (2,2), (3,3), (1,2), (2,1)\}$ on $\{1, 2, 3\}$: reflexive? symmetric? antisymmetric? transitive?
+> 3. For $S = \{(1,2), (2,3), (1,3)\}$ on $\{1, 2, 3\}$: answer the same four questions.
+> 4. Is the relation in exercise 2 an equivalence relation? If so, list its classes.
+> 5. On the set of all words, let $u \mathrel{R} w$ mean “$u$ and $w$ have the same length”. Show that $R$ is an equivalence relation. What is the class of “cat”?
+> 6. Which of these are functions from $\{a, b, c\}$ to $\{1, 2\}$? (i) $\{(a,1), (b,1), (c,2)\}$ (ii) $\{(a,1), (b,2)\}$ (iii) $\{(a,1), (a,2), (b,1), (c,2)\}$
+> 7. $f : \mathbb{Z} \to \mathbb{Z}$, $f(x) = 3x - 1$. Is $f$ one-to-one? Is it onto?
+> 8. Let $f(x) = x^2$ and $g(x) = x + 3$. Compute $(g \circ f)(2)$ and $(f \circ g)(2)$.
+> 9. $f : \mathbb{R} \to \mathbb{R}$, $f(x) = 4x - 3$ is a bijection. Find $f^{-1}$.
+> 10. Compute $\lfloor 7.9 \rfloor$, $\lceil 7.1 \rceil$, $\lfloor -0.5 \rfloor$ and $\lceil 25 / 4 \rceil$.
+
+<details>
+<summary>Answers</summary>
+
+1. $R = \{(1,1), (1,3), (2,2), (3,1), (3,3)\}$. Table rows: $1\,0\,1$ / $0\,1\,0$ / $1\,0\,1$.
+2. Reflexive: yes. Symmetric: yes. Antisymmetric: no, because $(1,2)$ and $(2,1)$ are both in and $1 \ne 2$. Transitive: yes.
+3. Reflexive: no ($(1,1)$ is missing). Symmetric: no ($(2,1)$ is missing). Antisymmetric: yes. Transitive: yes, the only two-step path $1 \to 2 \to 3$ has its shortcut $(1,3)$.
+4. Yes. The classes are $\{1, 2\}$ and $\{3\}$.
+5. Reflexive: a word has the same length as itself. Symmetric: if $u$ is as long as $w$, then $w$ is as long as $u$. Transitive: if $u$ is as long as $v$ and $v$ as long as $w$, then $u$ is as long as $w$. The class of “cat” is the set of all three-letter words.
+6. Only (i). In (ii), $c$ has no output. In (iii), $a$ has two outputs.
+7. One-to-one: yes, because $3a - 1 = 3b - 1$ gives $a = b$. Onto: no; for example $f(x) = 0$ would need $x = 1/3$, which is not an integer.
+8. $(g \circ f)(2) = g(4) = 7$. $(f \circ g)(2) = f(5) = 25$.
+9. From $y = 4x - 3$ we get $x = (y + 3)/4$, so $f^{-1}(y) = (y + 3)/4$.
+10. $7$, $8$, $-1$, and $\lceil 6.25 \rceil = 7$.
+</details>
+
+## Before the lab
+
+In [Lab 8](/labs/lab-08) you will write the four property checks of capsules 3 to 6 in Python, compute equivalence classes, and test whether a function is one-to-one or onto. Keep the summary table open while you work.
+
+> [!note] Midterm reminder
+> The midterm is on **Tuesday, November 24, 17:00–19:00, in room A206**. It covers weeks 1–7. This week’s topics are not on the midterm.

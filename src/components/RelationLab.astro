@@ -1,0 +1,164 @@
+---
+/**
+ * Relation lab: a relation on {1, 2, 3, 4} as a clickable table and as an arrow picture.
+ * Click a cell to add or remove a pair; the four properties update, each with the pair(s) that decide it.
+ */
+interface Props { id?: string; initial?: string; }
+const { id = 'rel', initial = 'leq' } = Astro.props;
+const presets = [
+  { id: 'eq', label: 'a = b' },
+  { id: 'leq', label: 'a ≤ b' },
+  { id: 'lt', label: 'a < b' },
+  { id: 'div', label: 'a divides b' },
+  { id: 'parity', label: 'same parity' },
+  { id: 'next', label: 'b = a + 1' },
+  { id: 'near', label: '|a − b| ≤ 1' },
+  { id: 'empty', label: 'empty' },
+];
+const N = [1, 2, 3, 4];
+---
+<div class="rlab card my-8 overflow-hidden shadow-soft" data-rlab id={id} data-initial={initial}>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/70 px-4 py-2.5">
+    <span class="font-mono text-[11px] text-ink-3">relation lab · a relation on &#123;1, 2, 3, 4&#125;</span>
+    <span class="font-mono text-[11px] text-ink-3">click a cell to add or remove the pair (row, column)</span>
+  </div>
+  <div class="flex flex-wrap gap-1.5 px-4 pt-4 sm:px-5">
+    {presets.map((p) => (
+      <button type="button" data-rlab-preset={p.id} class="rounded-md border border-line px-2.5 py-1.5 font-mono text-[12px] text-ink-2 hover:border-brand hover:text-brand">{p.label}</button>
+    ))}
+  </div>
+  <div class="grid items-center gap-4 p-4 sm:grid-cols-2 sm:p-5">
+    <div class="mx-auto">
+      <table class="rlab-table">
+        <thead><tr><th></th>{N.map((b) => <th>{b}</th>)}</tr></thead>
+        <tbody>
+          {N.map((a) => (
+            <tr><th>{a}</th>{N.map((b) => <td><button type="button" data-a={a} data-b={b} aria-label={`pair (${a}, ${b})`} aria-pressed="false"></button></td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <svg viewBox="0 0 220 220" class="mx-auto w-full max-w-[230px]" data-rlab-svg role="img" aria-label="Arrow picture of the relation">
+      <defs>
+        <marker id={`${id}-ah`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--brand)" /></marker>
+      </defs>
+      <g data-rlab-edges></g>
+      {[[60, 60], [160, 60], [160, 160], [60, 160]].map(([x, y], i) => (
+        <g><circle cx={x} cy={y} r="15" fill="var(--card)" stroke="var(--ink-2)" stroke-width="1.6" /><text x={x} y={y + 5} text-anchor="middle" class="rlab-node">{i + 1}</text></g>
+      ))}
+    </svg>
+  </div>
+  <p class="px-4 font-mono text-[12.5px] text-ink-2 sm:px-5">R = <span data-rlab-pairs class="text-ink"></span></p>
+  <ul data-rlab-props class="rlab-props m-0 mt-3 grid list-none gap-2 border-t border-line p-4 sm:grid-cols-2 sm:p-5"></ul>
+  <p data-rlab-kind class="border-t border-line px-4 py-3 text-sm text-ink-2 sm:px-5" aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .prose-lesson .rlab table.rlab-table { width: auto; margin: 0; border-collapse: separate; border-spacing: 4px; }
+  .rlab .rlab-table th { font: 600 13px ui-monospace, monospace; color: var(--ink-3); padding: 0 0.35rem; border: 0; background: none; text-align: center; }
+  .rlab .rlab-table td { padding: 0; border: 0; }
+  .rlab .rlab-table td button { display: block; width: 2.4rem; height: 2.4rem; border-radius: 0.5rem; border: 1px solid var(--line-2); background: var(--paper); font: 700 15px ui-monospace, monospace; color: var(--ink-3); }
+  .rlab .rlab-table td button::after { content: '0'; opacity: 0.45; }
+  .rlab .rlab-table td button[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); color: var(--card); }
+  .rlab .rlab-table td button[aria-pressed='true']::after { content: '1'; opacity: 1; }
+  .rlab .rlab-node { fill: var(--ink); font: 700 14px ui-monospace, monospace; }
+  .rlab .rlab-edge { stroke: var(--brand); stroke-width: 1.6; fill: none; }
+  .prose-lesson .rlab ul.rlab-props { list-style: none; padding: 1rem; margin-bottom: 0; }
+  .prose-lesson .rlab ul.rlab-props > li { margin: 0; }
+  .rlab .rlab-props li { border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem 0.7rem; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .rlab .rlab-props li b { display: block; font: 700 13px ui-monospace, monospace; }
+  .rlab .rlab-props li.yes b { color: var(--true); }
+  .rlab .rlab-props li.no b { color: var(--false); }
+</style>
+
+<script>
+  const PRESETS: Record<string, (a: number, b: number) => boolean> = {
+    eq: (a, b) => a === b,
+    leq: (a, b) => a <= b,
+    lt: (a, b) => a < b,
+    div: (a, b) => b % a === 0,
+    parity: (a, b) => a % 2 === b % 2,
+    next: (a, b) => b === a + 1,
+    near: (a, b) => Math.abs(a - b) <= 1,
+    empty: () => false,
+  };
+  const POS = [[60, 60], [160, 60], [160, 160], [60, 160]];
+  const N = [1, 2, 3, 4];
+
+  document.querySelectorAll<HTMLElement>('[data-rlab]').forEach((root) => {
+    const R = new Set<string>();
+    const has = (a: number, b: number) => R.has(`${a},${b}`);
+    const cells = root.querySelectorAll<HTMLButtonElement>('td button');
+    const edges = root.querySelector<SVGGElement>('[data-rlab-edges]')!;
+    const marker = `url(#${root.id}-ah)`;
+
+    const edge = (a: number, b: number) => {
+      const [x1, y1] = POS[a - 1], [x2, y2] = POS[b - 1];
+      if (a === b) {
+        // a loop on the outside corner of the node
+        const dx = Math.sign(x1 - 110), dy = Math.sign(y1 - 110);
+        return `<circle class="rlab-edge" cx="${x1 + dx * 20}" cy="${y1 + dy * 20}" r="13" />`;
+      }
+      const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      // shift sideways so that a → b and b → a are two separate arrows
+      const ox = -uy * 6, oy = ux * 6;
+      return `<line class="rlab-edge" marker-end="${marker}" x1="${x1 + ux * 18 + ox}" y1="${y1 + uy * 18 + oy}" x2="${x2 - ux * 19 + ox}" y2="${y2 - uy * 19 + oy}" />`;
+    };
+
+    const render = () => {
+      cells.forEach((c) => c.setAttribute('aria-pressed', String(has(+c.dataset.a!, +c.dataset.b!))));
+      const pairs: [number, number][] = [];
+      for (const a of N) for (const b of N) if (has(a, b)) pairs.push([a, b]);
+      edges.innerHTML = pairs.map(([a, b]) => edge(a, b)).join('');
+      root.querySelector('[data-rlab-pairs]')!.textContent = pairs.length ? `{ ${pairs.map(([a, b]) => `(${a}, ${b})`).join(', ')} }` : '∅';
+
+      const missLoop = N.find((a) => !has(a, a));
+      const oneWay = pairs.find(([a, b]) => !has(b, a));
+      const twoWay = pairs.find(([a, b]) => a !== b && has(b, a));
+      let gap: number[] | undefined;
+      for (const [a, b] of pairs) for (const c of N) if (!gap && has(b, c) && !has(a, c)) gap = [a, b, c];
+
+      const props = [
+        { name: 'reflexive', ok: missLoop === undefined,
+          yes: 'Every element is related to itself: the whole diagonal is 1.',
+          no: `(${missLoop}, ${missLoop}) is missing.` },
+        { name: 'symmetric', ok: !oneWay,
+          yes: 'Every arrow has a return arrow.',
+          no: oneWay ? `(${oneWay[0]}, ${oneWay[1]}) is in R, but (${oneWay[1]}, ${oneWay[0]}) is not.` : '' },
+        { name: 'antisymmetric', ok: !twoWay,
+          yes: 'No two different elements point at each other.',
+          no: twoWay ? `(${twoWay[0]}, ${twoWay[1]}) and (${twoWay[1]}, ${twoWay[0]}) are both in R, and ${twoWay[0]} ≠ ${twoWay[1]}.` : '' },
+        { name: 'transitive', ok: !gap,
+          yes: 'Every two-step path has its shortcut.',
+          no: gap ? `(${gap[0]}, ${gap[1]}) and (${gap[1]}, ${gap[2]}) are in R, but the shortcut (${gap[0]}, ${gap[2]}) is not.` : '' },
+      ];
+      root.querySelector('[data-rlab-props]')!.innerHTML = props.map((p) =>
+        `<li class="${p.ok ? 'yes' : 'no'}"><b>${p.ok ? '✓' : '✗'} ${p.name}</b>${p.ok ? p.yes : p.no}</li>`).join('');
+
+      const [refl, sym, anti, trans] = props.map((p) => p.ok);
+      const kind = root.querySelector<HTMLElement>('[data-rlab-kind]')!;
+      if (refl && sym && trans) {
+        const seen = new Set<number>(), classes: string[] = [];
+        for (const a of N) if (!seen.has(a)) { const cl = N.filter((b) => has(a, b)); cl.forEach((b) => seen.add(b)); classes.push(`{${cl.join(', ')}}`); }
+        kind.innerHTML = `<strong class="text-ink">Equivalence relation</strong> (reflexive + symmetric + transitive). Its classes: ${classes.join(', ')}.`;
+      } else if (refl && anti && trans) {
+        kind.innerHTML = '<strong class="text-ink">Partial order</strong> (reflexive + antisymmetric + transitive).';
+      } else {
+        kind.textContent = 'Neither an equivalence relation nor a partial order.';
+      }
+    };
+
+    const load = (name: string) => {
+      R.clear();
+      for (const a of N) for (const b of N) if (PRESETS[name](a, b)) R.add(`${a},${b}`);
+      render();
+    };
+    cells.forEach((c) => c.addEventListener('click', () => {
+      const k = `${c.dataset.a},${c.dataset.b}`;
+      R.has(k) ? R.delete(k) : R.add(k);
+      render();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-rlab-preset]').forEach((b) => b.addEventListener('click', () => load(b.dataset.rlabPreset!)));
+    load(root.dataset.initial || 'leq');
+  });
+</script>
