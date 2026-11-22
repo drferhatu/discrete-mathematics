@@ -1,0 +1,109 @@
+---
+/**
+ * Sequence lab: pick a kind of sequence, change its two numbers, and see the first terms,
+ * the rule in both forms (recurrence and formula) and the running sum.
+ */
+interface Props { id?: string; }
+const { id = 'seq' } = Astro.props;
+const kinds = [
+  { id: 'arith', label: 'arithmetic (add d)' },
+  { id: 'geo', label: 'geometric (multiply by r)' },
+  { id: 'fib', label: 'Fibonacci' },
+];
+---
+<div class="seqlab card my-8 overflow-hidden shadow-soft" data-seqlab id={id}>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/70 px-4 py-2.5">
+    <span class="font-mono text-[11px] text-ink-3">sequence lab · the first 10 terms</span>
+  </div>
+  <div class="flex flex-wrap gap-1.5 px-4 pt-4 sm:px-5">
+    {kinds.map((k, i) => (
+      <button type="button" data-seq-kind={k.id} aria-pressed={i === 0 ? 'true' : 'false'}
+        class="seq-kind rounded-md border border-line px-2.5 py-1.5 font-mono text-[12px] text-ink-2 hover:border-brand hover:text-brand">{k.label}</button>
+    ))}
+  </div>
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-3 sm:px-5" data-seq-controls>
+    <label class="flex items-center gap-2 font-mono text-[13px] text-ink-2">first term a
+      <input data-seq-a type="number" value="2" min="-9" max="9" class="w-16 rounded-md border border-line-2 bg-paper px-2 py-1 text-ink" />
+    </label>
+    <label class="flex items-center gap-2 font-mono text-[13px] text-ink-2"><span data-seq-steplabel>difference d</span>
+      <input data-seq-step type="number" value="3" min="-9" max="9" class="w-16 rounded-md border border-line-2 bg-paper px-2 py-1 text-ink" />
+    </label>
+  </div>
+  <div class="p-4 sm:p-5">
+    <div class="overflow-x-auto">
+      <table class="seq-table">
+        <tbody>
+          <tr data-seq-row="n"></tr>
+          <tr data-seq-row="a"></tr>
+          <tr data-seq-row="s"></tr>
+        </tbody>
+      </table>
+    </div>
+    <dl class="mt-4 grid gap-x-6 gap-y-1 font-mono text-[13px] sm:grid-cols-[auto_1fr]">
+      <dt class="text-ink-3">step by step</dt><dd data-seq-rec class="m-0 text-ink"></dd>
+      <dt class="text-ink-3">formula</dt><dd data-seq-formula class="m-0 text-ink"></dd>
+      <dt class="text-ink-3">sum of these 10</dt><dd data-seq-sum class="m-0 text-ink"></dd>
+    </dl>
+  </div>
+</div>
+
+<style is:global>
+  .seqlab .seq-kind[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); }
+  .prose-lesson .seqlab table.seq-table { margin: 0; width: auto; border-collapse: collapse; }
+  .seqlab .seq-table th, .seqlab .seq-table td { border: 1px solid var(--line); padding: 0.3rem 0.6rem; text-align: right; font: 13px ui-monospace, monospace; white-space: nowrap; }
+  .seqlab .seq-table th { text-align: left; color: var(--ink-3); font-weight: 500; background: var(--paper-2); }
+  .seqlab .seq-table tr[data-seq-row='a'] td { color: var(--ink); font-weight: 700; }
+  .seqlab .seq-table tr[data-seq-row='n'] td, .seqlab .seq-table tr[data-seq-row='s'] td { color: var(--ink-3); }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-seqlab]').forEach((root) => {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const aIn = $<HTMLInputElement>('[data-seq-a]'), stepIn = $<HTMLInputElement>('[data-seq-step]');
+    let kind = 'arith';
+    const num = (el: HTMLInputElement, dflt: number) => { const v = parseInt(el.value, 10); return Number.isFinite(v) ? Math.max(-9, Math.min(9, v)) : dflt; };
+    const signed = (x: number) => (x < 0 ? `− ${-x}` : `+ ${x}`);
+    const paren = (x: number) => (x < 0 ? `(${x})` : `${x}`);
+
+    const render = () => {
+      const a = num(aIn, 2), q = num(stepIn, 3);
+      let terms: number[] = [], rec = '', formula = '';
+      if (kind === 'arith') {
+        terms = Array.from({ length: 10 }, (_, n) => a + n * q);
+        rec = `a₀ = ${a},  aₙ = aₙ₋₁ ${signed(q)}`;
+        formula = `aₙ = ${a} ${signed(q)}·n`;
+      } else if (kind === 'geo') {
+        terms = Array.from({ length: 10 }, (_, n) => a * q ** n);
+        rec = `a₀ = ${a},  aₙ = ${paren(q)} · aₙ₋₁`;
+        formula = `aₙ = ${a} · ${paren(q)}ⁿ`;
+      } else {
+        terms = [0, 1];
+        while (terms.length < 10) terms.push(terms[terms.length - 1] + terms[terms.length - 2]);
+        rec = 'F₀ = 0, F₁ = 1,  Fₙ = Fₙ₋₁ + Fₙ₋₂';
+        formula = 'no simple one: each term needs the two before it';
+      }
+      let run = 0;
+      const sums = terms.map((t) => (run += t));
+      const fmt = (x: number) => x.toLocaleString('en-US');
+      $('[data-seq-row="n"]').innerHTML = '<th>n</th>' + terms.map((_, n) => `<td>${n}</td>`).join('');
+      $('[data-seq-row="a"]').innerHTML = '<th>term</th>' + terms.map((t) => `<td>${fmt(t)}</td>`).join('');
+      $('[data-seq-row="s"]').innerHTML = '<th>sum so far</th>' + sums.map((t) => `<td>${fmt(t)}</td>`).join('');
+      $('[data-seq-rec]').textContent = rec;
+      $('[data-seq-formula]').textContent = formula;
+      $('[data-seq-sum]').textContent = fmt(run);
+      $('[data-seq-controls]').classList.toggle('hidden', kind === 'fib');
+      $('[data-seq-steplabel]').textContent = kind === 'geo' ? 'ratio r' : 'difference d';
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-seq-kind]').forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.seqKind!;
+      root.querySelectorAll('[data-seq-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (kind === 'geo') { aIn.value = '1'; stepIn.value = '2'; }
+      if (kind === 'arith') { aIn.value = '2'; stepIn.value = '3'; }
+      render();
+    }));
+    aIn.addEventListener('input', render);
+    stepIn.addEventListener('input', render);
+    render();
+  });
+</script>

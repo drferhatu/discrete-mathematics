@@ -1,0 +1,161 @@
+---
+lab: 9
+week: 10
+title: "Sequences: a Taster"
+description: "A short lab for midterm week: six tiny functions. Build an arithmetic and a geometric sequence, compute Fibonacci numbers, write sigma as a function, use Gauss's formula, and flip Cantor's diagonal."
+assignment: lab09
+mode: classroom50
+status: open
+duration: "about 30 min"
+points: 100
+files: ["sequences.py"]
+topics: ["arithmetic and geometric sequences", "Fibonacci", "sigma notation", "Gauss's sum", "Cantor's diagonal"]
+---
+
+## Goal
+
+This is midterm week, so the lab is a **taster**: six tiny functions, one for each idea of the [week 10 notes](/weeks/week-10). Most of them are one or two lines. Plan about half an hour.
+
+Everything happens in one file, `sequences.py`. Work from top to bottom and run `python check.py` after each function.
+
+## Steps
+
+<Step n={1} title="Accept Lab 9 and open it" time="3 min" id="accept">
+
+Click the orange **Accept lab lab09** button at the top of this page and then **Accept assignment**. When the checklist finishes, click **Open repository**. Then open it with the green **Code** button → **Codespaces** → **Create codespace on main**.
+
+You may also work on your own computer or in the browser; see [Other ways to work and submit](#other-ways-to-work-and-submit).
+
+Run the checks once. None of them pass yet.
+
+<Terminal cmd="python check.py" out={`:| arithmetic: start at a, add d, n terms
+    not implemented yet (still raises NotImplementedError)
+...
+0/7 checks passed`} />
+
+</Step>
+
+<Step n={2} title="An arithmetic sequence" time="4 min" id="arithmetic">
+
+**`arithmetic(a, d, n)`** returns a list with the first `n` terms: start at `a`, add `d` every time.
+
+```python
+arithmetic(2, 3, 5)     # [2, 5, 8, 11, 14]
+arithmetic(10, -3, 4)   # [10, 7, 4, 1]
+```
+
+**Hint.** The term at position `i` is `a + i * d` (capsule 4). A list comprehension over `range(n)` does it in one line.
+
+</Step>
+
+<Step n={3} title="A geometric sequence" time="4 min" id="geometric">
+
+**`geometric(a, r, n)`** returns the first `n` terms: start at `a`, multiply by `r` every time.
+
+```python
+geometric(1, 2, 6)   # [1, 2, 4, 8, 16, 32]
+geometric(5, 3, 3)   # [5, 15, 45]
+```
+
+**Hint.** The term at position `i` is `a * r ** i` (capsule 5).
+
+</Step>
+
+<Step n={4} title="Fibonacci" time="6 min" id="fib">
+
+**`fib(n)`** returns the Fibonacci number $F_n$, with $F_0 = 0$ and $F_1 = 1$.
+
+```python
+fib(0)    # 0
+fib(6)    # 8
+fib(10)   # 55
+```
+
+**Hint.** Keep the last two numbers in two variables and move them forward `n` times:
+
+```python
+a, b = 0, 1
+for _ in range(n):
+    a, b = b, a + b     # one step of the recurrence
+```
+
+After the loop, `a` is the answer. Please use this loop and not a function that calls itself twice: that version repeats the same work again and again, and a check measures the time.
+
+</Step>
+
+<Step n={5} title="Sigma as a function" time="4 min" id="sigma">
+
+**`sigma(f, lo, hi)`** is $\sum_{i = lo}^{hi} f(i)$: it adds `f(lo) + f(lo + 1) + ... + f(hi)`. **Both ends are included.**
+
+```python
+sigma(lambda i: i * i, 1, 4)       # 30  = 1 + 4 + 9 + 16
+sigma(lambda i: 2 * i + 1, 0, 3)   # 16  = 1 + 3 + 5 + 7
+```
+
+**Hint.** `range(lo, hi + 1)` includes `hi`. Python’s `sum(...)` does the adding.
+
+</Step>
+
+<Step n={6} title="Gauss's formula" time="3 min" id="gauss">
+
+**`gauss(n)`** returns $1 + 2 + \dots + n$, computed with the formula $\dfrac{n(n+1)}{2}$ from capsule 8, **not** with a loop.
+
+```python
+gauss(100)   # 5050
+```
+
+A check calls `gauss(1_000_000_000_000)`. A loop would need hours; the formula answers at once. That is the whole point of a formula.
+
+**Hint.** Use `//` (integer division) so that the result is an `int`, not a `float`.
+
+</Step>
+
+<Step n={7} title="Cantor's diagonal" time="5 min" id="diagonal">
+
+**`diagonal(rows)`** takes a list of `n` strings of `"0"` and `"1"`, each of length `n`. It returns a new string of length `n`: character `i` is the **opposite** of `rows[i][i]`.
+
+```python
+diagonal(["000",
+          "110",
+          "101"])     # "100"
+```
+
+The diagonal is `0`, `1`, `1`; flipped, it is `1`, `0`, `0`. The result differs from row 0 at position 0, from row 1 at position 1, and from row 2 at position 2. So it can never be one of the rows. This is capsule 10 in one line of code.
+
+**Hint.** `enumerate(rows)` gives you `i` and the row together. Build the characters and glue them with `"".join(...)`.
+
+</Step>
+
+<Step n={8} title="Submit" time="1 min" id="submit">
+
+When `python check.py` reports `7/7 checks passed`, or when you have done as much as you can, push your work. **Every push is graded out of 100.**
+
+<Terminal lines={['git add -A', 'git commit -m "Lab 9"', 'git push']} />
+
+About two minutes later your score appears under **Releases** on your repository page. Your last push before **Friday 23:59** is the one that counts.
+
+</Step>
+
+## Other ways to work and submit
+
+You do not have to use Codespaces or a terminal.
+
+**Work anywhere:** on your own computer (download the repository with **Code → Download ZIP**, then run `pip install pytest` and `python check.py`), on [cs50.dev](https://cs50.dev), in Google Colab, or in [github.dev](https://github.dev) by pressing <span class="kbd">.</span> on your repository page.
+
+**Submit from the browser:** open `sequences.py` in your repository on github.com, click the pencil icon ✎, select everything and paste your **whole** file, then click **Commit changes**. Alternatively, use **Add file → Upload files** and drag your `sequences.py` in. Keep the file name exactly `sequences.py`. Every commit is graded in the same way as a push.
+
+## If you want more (optional, not graded)
+
+1. Print `fib(n + 1) / fib(n)` for `n` from 1 to 30. Which number does it approach?
+2. Use `sigma` to check the doubling sum $1 + 2 + \dots + 2^n = 2^{n+1} - 1$ for `n` from 0 to 20.
+
+## Troubleshooting
+
+> [!note] “fib is too slow”
+> Your `fib` calls itself twice. Use the loop from step 4.
+
+> [!note] `gauss` returns `5050.0` instead of `5050`
+> You used `/`. Use `//`.
+
+> [!note] `sigma(lambda i: i, 5, 5)` returns 0
+> Your range stops before `hi`. Use `range(lo, hi + 1)`.

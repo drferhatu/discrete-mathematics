@@ -1,0 +1,354 @@
+---
+week: 10
+title: "Sequences, Sums and a Taste of Infinity"
+description: "A light week in ten short capsules: what a sequence is, formulas and recurrences, arithmetic, geometric and Fibonacci sequences, sigma notation, two sums worth knowing, and a first look at infinite sets."
+module: m4
+status: ready
+reading: "Rosen 2.4 (2.5 for the curious)"
+lab: lab-09
+objectives:
+  - "Say what a sequence is and find a term from its position."
+  - "Describe a sequence by a formula and by a recurrence."
+  - "Recognise arithmetic, geometric and Fibonacci sequences."
+  - "Read and write sums in sigma notation."
+  - "Use the two sums 1 + 2 + … + n and 1 + 2 + 4 + … + 2ⁿ."
+  - "Explain in one sentence what it means for an infinite set to be countable."
+wow:
+  title: "Fold a sheet of paper 42 times and it reaches the Moon."
+  text: "Each fold doubles the thickness: 0.1 mm, 0.2 mm, 0.4 mm, … After 42 folds the stack would be about 440,000 km thick, more than the distance to the Moon. That is a geometric sequence, and it is why doubling shows up everywhere in computing, from memory sizes to the cost of brute force."
+industry:
+  - {"t": "Counting loop steps", "d": "A nested loop that does 1, then 2, …, then n steps costs 1 + 2 + … + n = n(n + 1)/2 steps."}
+  - {"t": "Growth", "d": "Compound interest, viral posts and doubling memory sizes are geometric sequences."}
+slides:
+  - {"title": "Slides: sequences and sums", "file": "dm-2026-w11-sequences-sums.pdf"}
+  - {"title": "Slides: cardinality of sets", "file": "dm-2026-w11-cardinality.pdf"}
+resources:
+  - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Chapter 2, sequences"}
+  - {"title": "The On-Line Encyclopedia of Integer Sequences", "url": "https://oeis.org/", "note": "type a few numbers and find out which sequence they belong to"}
+  - {"title": "Hilbert's paradox of the Grand Hotel (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Hilbert%27s_paradox_of_the_Grand_Hotel"}
+tags: ["sequence", "term", "recurrence", "arithmetic sequence", "geometric sequence", "Fibonacci", "summation", "sigma notation", "countable", "Cantor"]
+---
+
+import SequenceLab from '@/components/SequenceLab.astro';
+
+## This week is light
+
+The midterm is on Tuesday, so this week is short on purpose: **ten small capsules**, one idea each, and nothing here is on the midterm. Every capsule has the same parts as last week:
+
+- **Idea**: the concept in one sentence.
+- **Definition** or rule.
+- **Example**: one small case.
+- **Quick check**: one question for you.
+
+## Part 1 · Sequences
+
+### Capsule 1 · What is a sequence?
+
+**Idea.** A sequence is a **list of numbers in a fixed order**.
+
+$$
+2,\ 5,\ 8,\ 11,\ 14,\ \dots
+$$
+
+Each number is a **term**. Each term has a **position**. We count positions from 0, as in a Python list, and we write $a_n$ for the term at position $n$.
+
+| position $n$ | 0 | 1 | 2 | 3 | 4 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| term $a_n$ | 2 | 5 | 8 | 11 | 14 |
+
+So $a_0 = 2$ and $a_3 = 11$.
+
+Unlike in a set, **order matters and repeats are allowed**: $1, 0, 1, 0, \dots$ is a perfectly good sequence.
+
+> [!try] Quick check
+> In the sequence $1, 4, 9, 16, 25, \dots$ what is $a_2$?
+>
+> <details><summary>Answer</summary>$a_2 = 9$. Positions start at 0, so position 2 is the third term.</details>
+
+### Capsule 2 · A rule by formula
+
+**Idea.** A **formula** gives you any term directly from its position.
+
+**Example.** $a_n = 2 + 3n$.
+
+- $a_0 = 2 + 3 \cdot 0 = 2$
+- $a_1 = 2 + 3 \cdot 1 = 5$
+- $a_{100} = 2 + 3 \cdot 100 = 302$
+
+You can jump straight to term 100 without computing the 100 terms before it.
+
+> [!try] Quick check
+> For $a_n = n^2 + 1$, find $a_0$, $a_1$ and $a_5$.
+>
+> <details><summary>Answer</summary>$a_0 = 1$, $a_1 = 2$, $a_5 = 26$.</details>
+
+### Capsule 3 · A rule by recurrence
+
+**Idea.** A **recurrence** tells you how to get the **next** term from the **previous** one.
+
+A recurrence needs two things:
+
+1. a **starting value**, and
+2. a **step rule**.
+
+**Example.** Start: $a_0 = 2$. Step: $a_n = a_{n-1} + 3$ (“add 3 to the previous term”).
+
+$$
+2 \ \xrightarrow{+3}\ 5 \ \xrightarrow{+3}\ 8 \ \xrightarrow{+3}\ 11 \ \xrightarrow{+3}\ 14
+$$
+
+This is the same sequence as in capsule 2. One sequence, two descriptions:
+
+| | Formula | Recurrence |
+|---|---|---|
+| Says | where term $n$ is | how to take one step |
+| In code | `2 + 3 * n` | a loop: `a = a + 3` |
+| To get $a_{100}$ | one calculation | 100 steps |
+
+> [!try] Quick check
+> $a_0 = 1$ and $a_n = 2 \cdot a_{n-1}$. Write the first five terms.
+>
+> <details><summary>Answer</summary>$1, 2, 4, 8, 16$. Each term is double the one before.</details>
+
+### Capsule 4 · Arithmetic sequences
+
+**Idea.** **Add the same number every time.**
+
+> [!definition] Arithmetic sequence
+> Start at $a$ and add the **difference** $d$ at every step:
+> $a_n = a + n \cdot d$.
+
+**Example.** A taxi costs 50 TL to start and 20 TL per kilometre. After $n$ kilometres you pay $50 + 20n$: the sequence $50, 70, 90, 110, \dots$ Here $a = 50$ and $d = 20$.
+
+**How to spot one:** subtract neighbours. If the differences are all equal, it is arithmetic. For $7, 11, 15, 19$: $11 - 7 = 4$, $15 - 11 = 4$, $19 - 15 = 4$. ✓
+
+> [!try] Quick check
+> An arithmetic sequence starts $10, 7, 4, \dots$ What are $d$ and $a_{10}$?
+>
+> <details><summary>Answer</summary>$d = -3$, and $a_{10} = 10 + 10 \cdot (-3) = -20$.</details>
+
+### Capsule 5 · Geometric sequences
+
+**Idea.** **Multiply by the same number every time.**
+
+> [!definition] Geometric sequence
+> Start at $a$ and multiply by the **ratio** $r$ at every step:
+> $a_n = a \cdot r^n$.
+
+**Example.** One person shares a post with 3 friends, each of them shares it with 3 more, and so on: $1, 3, 9, 27, 81, \dots$ Here $a = 1$ and $r = 3$.
+
+**How to spot one:** divide neighbours. If the ratios are all equal, it is geometric. For $5, 10, 20, 40$: $10/5 = 2$, $20/10 = 2$, $40/20 = 2$. ✓
+
+**Adding grows slowly; multiplying explodes.** Compare after 30 steps, both starting at 1:
+
+| | Rule | Term 30 |
+|---|---|---|
+| Arithmetic | add 2 | 61 |
+| Geometric | multiply by 2 | 1,073,741,824 |
+
+> [!try] Quick check
+> Is $3, 6, 12, 24, \dots$ arithmetic or geometric? What is the next term?
+>
+> <details><summary>Answer</summary>Geometric with $r = 2$. The next term is 48.</details>
+
+### Capsule 6 · Fibonacci
+
+**Idea.** **Each term is the sum of the two before it.**
+
+> [!definition] Fibonacci sequence
+> $F_0 = 0$, $F_1 = 1$, and $F_n = F_{n-1} + F_{n-2}$ for $n \ge 2$.
+
+$$
+0,\ 1,\ 1,\ 2,\ 3,\ 5,\ 8,\ 13,\ 21,\ 34,\ \dots
+$$
+
+Check one: $F_6 = F_5 + F_4 = 5 + 3 = 8$. ✓
+
+Two things are new here. The step rule looks back **two** terms, so we need **two** starting values. And the sequence is neither arithmetic nor geometric.
+
+> [!try] Quick check
+> What comes after 34 in the list above?
+>
+> <details><summary>Answer</summary>$21 + 34 = 55$.</details>
+
+### Try it
+
+Pick a kind of sequence and change its numbers. Watch the terms, the two descriptions of the rule, and the running sum.
+
+<SequenceLab id="seq-week10" />
+
+## Part 2 · Sums
+
+### Capsule 7 · Sigma notation
+
+**Idea.** $\sum$ is a **for loop that adds**.
+
+$$
+\sum_{i=1}^{4} i^2 \;=\; 1^2 + 2^2 + 3^2 + 4^2 \;=\; 30
+$$
+
+Read it in three parts:
+
+- **below:** the counter $i$ starts at 1;
+- **above:** it stops at 4 (4 is included);
+- **right:** what to add each time, here $i^2$.
+
+In Python it is exactly this loop:
+
+```python
+total = 0
+for i in range(1, 5):      # 1, 2, 3, 4
+    total += i ** 2
+print(total)               # 30
+```
+
+or in one line: `sum(i ** 2 for i in range(1, 5))`.
+
+> [!try] Quick check
+> Write out and compute $\displaystyle\sum_{i=0}^{3} (2i + 1)$.
+>
+> <details><summary>Answer</summary>$1 + 3 + 5 + 7 = 16$.</details>
+
+### Capsule 8 · The sum 1 + 2 + … + n
+
+**Idea.** **Pair the first with the last.**
+
+Add the numbers from 1 to 100. Do not start adding from the left. Pair them instead:
+
+$$
+(1 + 100) + (2 + 99) + (3 + 98) + \dots + (50 + 51)
+$$
+
+Every pair is 101, and there are 50 pairs. So the sum is $50 \cdot 101 = 5050$. The story says that Gauss found this trick as a schoolboy.
+
+> [!theorem] The sum of the first n positive integers
+> $1 + 2 + 3 + \dots + n = \dfrac{n(n+1)}{2}$
+
+**Example.** $1 + 2 + \dots + 10 = \dfrac{10 \cdot 11}{2} = 55$.
+
+**Where you meet it.** This loop compares every pair of items in a list:
+
+```python
+for i in range(n):
+    for j in range(i):
+        compare(items[i], items[j])
+```
+
+The inner loop runs $0, 1, 2, \dots, n-1$ times, so there are $\dfrac{(n-1)n}{2}$ comparisons in total. For 1,000 items that is 499,500.
+
+> [!try] Quick check
+> What is $1 + 2 + \dots + 20$?
+>
+> <details><summary>Answer</summary>$\dfrac{20 \cdot 21}{2} = 210$.</details>
+
+### Capsule 9 · The doubling sum
+
+**Idea.** **Add up the powers of 2 and you get the next power, minus 1.**
+
+$$
+1 + 2 + 4 + 8 = 15 = 16 - 1
+$$
+
+> [!theorem] The sum of the powers of 2
+> $1 + 2 + 4 + \dots + 2^n = 2^{n+1} - 1$
+
+**Why?** Call the sum $S$. Double it: every term moves one place to the right.
+
+$$
+\begin{aligned}
+2S &= \phantom{1 + {}} 2 + 4 + 8 + 16 \\
+S &= 1 + 2 + 4 + 8
+\end{aligned}
+$$
+
+Subtract the second line from the first. The 2, 4 and 8 cancel, and $S = 16 - 1 = 15$.
+
+**Where you meet it.** In binary, $1111_2 = 8 + 4 + 2 + 1 = 15 = 2^4 - 1$. The largest number that fits in 8 bits is $2^8 - 1 = 255$.
+
+> [!try] Quick check
+> What is $1 + 2 + 4 + \dots + 2^{10}$?
+>
+> <details><summary>Answer</summary>$2^{11} - 1 = 2047$.</details>
+
+## Part 3 · A taste of infinity
+
+### Capsule 10 · Infinite sets you can list
+
+This last capsule is **for curiosity only**. Read it like a story.
+
+**Idea.** An infinite set is **countable** if you can write its elements as a sequence: a first one, a second one, a third one, …, with **nobody left out**.
+
+**Example 1: the even numbers.** There seem to be “half as many” even numbers as natural numbers. But we can pair them perfectly:
+
+| $n$ | 0 | 1 | 2 | 3 | 4 | … |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| $2n$ | 0 | 2 | 4 | 6 | 8 | … |
+
+This pairing is a **bijection** (last week, capsule 13): every natural number gets exactly one even number, and every even number is used. So the two sets have the **same size**. With infinite sets, a part can be as big as the whole.
+
+**Example 2: all integers.** They run to infinity in both directions, but we can still list them by zig-zagging: $0, 1, -1, 2, -2, 3, -3, \dots$ Every integer appears somewhere in the list. Countable.
+
+**A set you cannot list.** In 1891 Georg Cantor showed that the real numbers between 0 and 1 are **not** countable. His idea fits in a small picture. Suppose someone claims to have a complete list of all infinite strings of 0s and 1s:
+
+| | digit 0 | digit 1 | digit 2 | digit 3 | … |
+|---|:-:|:-:|:-:|:-:|:-:|
+| string 0 | **0** | 1 | 0 | 1 | … |
+| string 1 | 1 | **1** | 0 | 0 | … |
+| string 2 | 0 | 0 | **1** | 1 | … |
+| string 3 | 1 | 0 | 1 | **0** | … |
+
+Walk down the diagonal, $0, 1, 1, 0, \dots$, and **flip every digit**: $1, 0, 0, 1, \dots$ This new string differs from string 0 at digit 0, from string 1 at digit 1, from string 2 at digit 2, and so on. So it is **not in the list**. The list was not complete after all, and no list ever can be.
+
+So there are different sizes of infinity: the natural numbers are a small one, and the real numbers are a bigger one. You will build Cantor’s “flip the diagonal” trick in one line of Python in the lab.
+
+> [!try] Quick check
+> Are the odd numbers $1, 3, 5, 7, \dots$ countable? Give the formula that lists them.
+>
+> <details><summary>Answer</summary>Yes: $a_n = 2n + 1$ for $n = 0, 1, 2, \dots$ lists every odd number exactly once.</details>
+
+## Summary on one page
+
+| Capsule | In one sentence | Formula |
+|---|---|---|
+| Sequence | a list of numbers in order; $a_n$ is the term at position $n$ | |
+| Formula | jump straight to any term | e.g. $a_n = 2 + 3n$ |
+| Recurrence | a start and a step rule | e.g. $a_0 = 2$, $a_n = a_{n-1} + 3$ |
+| Arithmetic | add $d$ every time | $a_n = a + n \cdot d$ |
+| Geometric | multiply by $r$ every time | $a_n = a \cdot r^n$ |
+| Fibonacci | add the two previous terms | $F_n = F_{n-1} + F_{n-2}$ |
+| Sigma | a for loop that adds | $\sum_{i=1}^{n} f(i)$ |
+| Gauss’s sum | pair first with last | $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ |
+| Doubling sum | next power minus 1 | $1 + 2 + \dots + 2^n = 2^{n+1} - 1$ |
+| Countable | the elements can be listed, nobody left out | |
+
+## Practice
+
+> [!try] Exercises
+> 1. For $a_n = 5n - 2$, find $a_0$, $a_1$ and $a_{20}$.
+> 2. $a_0 = 3$ and $a_n = a_{n-1} + 4$. Write the first five terms. Then give a formula for $a_n$.
+> 3. Arithmetic, geometric or neither? (a) $4, 9, 14, 19$ (b) $2, 6, 18, 54$ (c) $1, 4, 9, 16$
+> 4. Write the first ten Fibonacci numbers, starting from $F_0 = 0$.
+> 5. Compute $\displaystyle\sum_{i=1}^{5} 2i$.
+> 6. Compute $1 + 2 + 3 + \dots + 200$.
+> 7. Compute $1 + 2 + 4 + \dots + 2^{7}$.
+> 8. A list has the strings `000`, `110`, `101`. Flip the diagonal. Which string do you get, and why can it not be in the list?
+
+<details>
+<summary>Answers</summary>
+
+1. $a_0 = -2$, $a_1 = 3$, $a_{20} = 98$.
+2. $3, 7, 11, 15, 19$. Formula: $a_n = 3 + 4n$.
+3. (a) arithmetic, $d = 5$. (b) geometric, $r = 3$. (c) neither: the differences are $3, 5, 7$ and the ratios are not equal.
+4. $0, 1, 1, 2, 3, 5, 8, 13, 21, 34$.
+5. $2 + 4 + 6 + 8 + 10 = 30$.
+6. $\dfrac{200 \cdot 201}{2} = 20100$.
+7. $2^8 - 1 = 255$.
+8. The diagonal is $0, 1, 1$; flipped it is `100`. It differs from the first string in its first digit, from the second in its second digit and from the third in its third digit.
+</details>
+
+## Before the lab
+
+[Lab 9](/labs/lab-09) is a **taster**: six tiny functions, about half an hour. You will build an arithmetic and a geometric sequence, compute Fibonacci numbers, write sigma as a function, use Gauss’s formula, and flip a diagonal.
+
+> [!note] Midterm
+> **Tuesday, November 24, 17:00–19:00, room A206.** It covers weeks 1–7: logic, quantifiers, rules of inference and proofs. Nothing from this page is on it. Good luck!
