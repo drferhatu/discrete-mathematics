@@ -25,11 +25,14 @@ slides:
 resources:
   - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Chapter 2, sequences"}
   - {"title": "The On-Line Encyclopedia of Integer Sequences", "url": "https://oeis.org/", "note": "type a few numbers and find out which sequence they belong to"}
+  - {"title": "Video: How An Infinite Hotel Ran Out Of Room (Veritasium)", "url": "https://www.youtube.com/watch?v=OxGsU8oIWjY"}
+  - {"title": "Video: The Halting Problem: The Unsolvable Problem", "url": "https://www.youtube.com/watch?v=VyHbd6sx5Po"}
   - {"title": "Hilbert's paradox of the Grand Hotel (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Hilbert%27s_paradox_of_the_Grand_Hotel"}
 tags: ["sequence", "term", "recurrence", "arithmetic sequence", "geometric sequence", "Fibonacci", "summation", "sigma notation", "countable", "Cantor"]
 ---
 
 import SequenceLab from '@/components/SequenceLab.astro';
+import Video from '@/components/Video.astro';
 
 ## This week is light
 
@@ -288,6 +291,10 @@ This pairing is a **bijection** (last week, capsule 13): every natural number ge
 
 **Example 2: all integers.** They run to infinity in both directions, but we can still list them by zig-zagging: $0, 1, -1, 2, -2, 3, -3, \dots$ Every integer appears somewhere in the list. Countable.
 
+**Watch: Hilbert’s hotel.** A hotel with infinitely many rooms is full, and a new guest arrives. Can they get a room? This video tells the whole story of this capsule, from the full hotel to the bus that finally cannot be seated.
+
+<Video id="OxGsU8oIWjY" title="How An Infinite Hotel Ran Out Of Room" by="Veritasium" />
+
 **A set you cannot list.** In 1891 Georg Cantor showed that the real numbers between 0 and 1 are **not** countable. His idea fits in a small picture. Suppose someone claims to have a complete list of all infinite strings of 0s and 1s:
 
 | | digit 0 | digit 1 | digit 2 | digit 3 | … |
@@ -300,6 +307,10 @@ This pairing is a **bijection** (last week, capsule 13): every natural number ge
 Walk down the diagonal, $0, 1, 1, 0, \dots$, and **flip every digit**: $1, 0, 0, 1, \dots$ This new string differs from string 0 at digit 0, from string 1 at digit 1, from string 2 at digit 2, and so on. So it is **not in the list**. The list was not complete after all, and no list ever can be.
 
 So there are different sizes of infinity: the natural numbers are a small one, and the real numbers are a bigger one. You will build Cantor’s “flip the diagonal” trick in one line of Python in the lab.
+
+**Watch: a problem no program can solve.** The same diagonal idea has a famous consequence in computer science. In 1936 Alan Turing showed that no program can look at **every** program and decide whether it will stop or run forever. This is the **halting problem**.
+
+<Video id="VyHbd6sx5Po" title="The Halting Problem: The Unsolvable Problem" by="lydia" />
 
 > [!try] Quick check
 > Are the odd numbers $1, 3, 5, 7, \dots$ countable? Give the formula that lists them.

@@ -1,0 +1,17 @@
+---
+/**
+ * A YouTube video, embedded responsively (16:9) with a plain link underneath as a fallback.
+ * <Video id="OxGsU8oIWjY" title="How An Infinite Hotel Ran Out Of Room" by="Veritasium" />
+ */
+interface Props { id: string; title: string; by?: string; }
+const { id, title, by } = Astro.props;
+---
+<figure class="not-prose my-6">
+  <div class="aspect-video overflow-hidden rounded-xl border border-line bg-paper-2">
+    <iframe class="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${id}`} title={title} loading="lazy"
+      allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </div>
+  <figcaption class="mt-2 text-center text-[13px] text-ink-3">
+    <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener" class="text-brand hover:underline">{title}</a>{by && ` · ${by}`}
+  </figcaption>
+</figure>
