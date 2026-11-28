@@ -1,0 +1,107 @@
+---
+/**
+ * Tower of Hanoi: choose the number of disks, then step or play the recursive solution.
+ * The counter shows the moves made so far next to the closed formula 2^n − 1.
+ */
+interface Props { id?: string; }
+const { id = 'hanoi' } = Astro.props;
+---
+<div class="hanoi card my-8 overflow-hidden shadow-soft" data-hanoi id={id}>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/70 px-4 py-2.5">
+    <span class="font-mono text-[11px] text-ink-3">tower of hanoi · move all disks from A to C</span>
+    <span class="font-mono text-[11px] text-ink-3">one disk at a time · never a big disk on a small one</span>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
+    <span class="font-mono text-[13px] text-ink-2">disks</span>
+    {[1, 2, 3, 4, 5, 6].map((n) => (
+      <button type="button" data-hanoi-n={n} aria-pressed={n === 3 ? 'true' : 'false'}
+        class="hanoi-n size-8 rounded-md border border-line font-mono text-[13px] text-ink-2 hover:border-brand">{n}</button>
+    ))}
+    <span class="mx-1 h-5 w-px bg-line"></span>
+    <button type="button" data-hanoi-step class="rounded-md border border-line-2 bg-card px-3 py-1.5 font-mono text-[12px] text-ink hover:border-brand">step</button>
+    <button type="button" data-hanoi-play class="rounded-md border border-brand bg-brand px-3 py-1.5 font-mono text-[12px] text-white dark:text-paper">play</button>
+    <button type="button" data-hanoi-reset class="rounded-md border border-line-2 bg-card px-3 py-1.5 font-mono text-[12px] text-ink hover:border-brand">reset</button>
+  </div>
+  <div class="px-4 pt-4 sm:px-5">
+    <svg viewBox="0 0 360 150" class="w-full" role="img" aria-label="Three pegs with disks">
+      <rect x="10" y="132" width="340" height="6" rx="3" fill="var(--line-2)" />
+      {[0, 1, 2].map((p) => (
+        <g>
+          <rect x={68 + p * 112 - 2.5} y="30" width="5" height="104" rx="2.5" fill="var(--line-2)" />
+          <text x={68 + p * 112} y="20" text-anchor="middle" class="hanoi-peg">{'ABC'[p]}</text>
+        </g>
+      ))}
+      <g data-hanoi-disks></g>
+    </svg>
+  </div>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line px-4 py-3 font-mono text-[13px] sm:px-5" aria-live="polite">
+    <span class="text-ink-2">moves <span data-hanoi-count class="text-lg font-bold text-ink">0</span> of <span data-hanoi-total class="text-ink"></span></span>
+    <span data-hanoi-last class="text-ink-3"></span>
+  </div>
+</div>
+
+<style is:global>
+  .hanoi .hanoi-n[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); font-weight: 700; }
+  .hanoi .hanoi-peg { fill: var(--ink-3); font: 600 12px ui-monospace, monospace; }
+  .hanoi .hanoi-disk { transition: x 0.18s, y 0.18s; }
+</style>
+
+<script>
+  const COLORS = ['var(--mod-indigo)', 'var(--mod-violet)', 'var(--mod-rose)', 'var(--mod-amber)', 'var(--mod-teal)', 'var(--mod-emerald)'];
+
+  document.querySelectorAll<HTMLElement>('[data-hanoi]').forEach((root) => {
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const g = $<SVGGElement>('[data-hanoi-disks]');
+    const playBtn = $<HTMLButtonElement>('[data-hanoi-play]');
+    let n = 3, pegs: number[][] = [], moves: [number, number][] = [], done = 0, timer: number | undefined;
+
+    // the recursive solution: move n − 1 disks out of the way, move the big one, move n − 1 back on top
+    const solve = (k: number, from: number, to: number, via: number, out: [number, number][]) => {
+      if (k === 0) return;
+      solve(k - 1, from, via, to, out);
+      out.push([from, to]);
+      solve(k - 1, via, to, from, out);
+    };
+
+    const draw = () => {
+      g.innerHTML = pegs.map((peg, p) => peg.map((d, level) => {
+        const w = 24 + d * 13;
+        return `<rect class="hanoi-disk" x="${68 + p * 112 - w / 2}" y="${118 - level * 15}" width="${w}" height="13" rx="6.5" fill="${COLORS[d - 1]}" />`;
+      }).join('')).join('');
+      $('[data-hanoi-count]').textContent = String(done);
+      $('[data-hanoi-total]').innerHTML = `2<sup>${n}</sup> − 1 = ${2 ** n - 1}`;
+    };
+    const stop = () => { if (timer) clearInterval(timer); timer = undefined; playBtn.textContent = 'play'; };
+    const reset = () => {
+      stop();
+      pegs = [Array.from({ length: n }, (_, i) => n - i), [], []];
+      moves = []; solve(n, 0, 2, 1, moves); done = 0;
+      $('[data-hanoi-last]').textContent = '';
+      draw();
+    };
+    const step = () => {
+      if (done >= moves.length) { stop(); return; }
+      const [from, to] = moves[done++];
+      const d = pegs[from].pop()!;
+      pegs[to].push(d);
+      $('[data-hanoi-last]').textContent = done === moves.length ? `done in ${done} moves` : `disk ${d}: ${'ABC'[from]} → ${'ABC'[to]}`;
+      draw();
+      if (done >= moves.length) stop();
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-hanoi-n]').forEach((b) => b.addEventListener('click', () => {
+      n = +b.dataset.hanoiN!;
+      root.querySelectorAll('[data-hanoi-n]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      reset();
+    }));
+    $('[data-hanoi-step]').addEventListener('click', () => { stop(); step(); });
+    $('[data-hanoi-reset]').addEventListener('click', reset);
+    playBtn.addEventListener('click', () => {
+      if (timer) { stop(); return; }
+      if (done >= moves.length) reset();
+      playBtn.textContent = 'pause';
+      timer = window.setInterval(step, n >= 5 ? 220 : 450);
+    });
+    reset();
+  });
+</script>

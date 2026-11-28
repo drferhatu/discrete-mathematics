@@ -1,0 +1,551 @@
+---
+week: 11
+title: "Recursion, Closed Formulas and Induction"
+description: "Fifteen short capsules: what recursion is and where software uses it, how to turn a step-by-step rule into a closed formula with one four-step method and five worked examples, and how induction proves that the formula is right."
+module: m5
+status: ready
+reading: "Rosen 5.1, 5.3 and 2.4 (recurrences)"
+lab: lab-10
+objectives:
+  - "Explain recursion as a base case plus a recursive step, and trace a small recursive call by hand."
+  - "Say what goes wrong when a recursive function has no base case."
+  - "Tell a recurrence from a closed formula, and say why the closed formula is useful."
+  - "Find a closed formula with the four-step method: write terms, unroll, guess, check."
+  - "Recognise the five common patterns: add a constant, multiply by a constant, add n, double plus one, halve."
+  - "Prove a closed formula by induction: base case and inductive step."
+wow:
+  title: "64 disks, one move per second: 585 billion years."
+  text: "The Tower of Hanoi with n disks needs 2ⁿ − 1 moves. You will find that formula yourself this week, from a rule that only says “twice the previous number, plus one”. For 64 disks it gives about 18 quintillion moves. A closed formula lets you know that without making a single move."
+industry:
+  - {"t": "Retries with exponential backoff", "d": "Cloud clients (AWS, Google Cloud, Stripe) wait 1, 2, 4, 8, … seconds between retries: a recurrence whose closed formula is 2ⁿ."}
+  - {"t": "git bisect and binary search", "d": "Halving the search range each time finds one bad commit among 1,000 in about 10 tests: the recurrence T(n) = T(n/2) + 1."}
+  - {"t": "File systems and JSON", "d": "Folders contain folders, and JSON objects contain JSON objects. Code that walks them is recursive."}
+  - {"t": "Team communication", "d": "Each new team member adds a link to everyone already there: n(n − 1)/2 links, the reason big teams slow down (Brooks's law)."}
+slides: []
+resources:
+  - {"title": "Book of Proof (Richard Hammack)", "url": "https://richardhammack.github.io/BookOfProof/", "note": "Chapter 10, induction"}
+  - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Sections 2.4–2.5, solving recurrences and induction"}
+  - {"title": "AWS Architecture Blog: Exponential Backoff and Jitter", "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", "note": "the retry recurrence in production"}
+  - {"title": "git bisect documentation", "url": "https://git-scm.com/docs/git-bisect"}
+tags: ["recursion", "base case", "recursive step", "recurrence", "closed formula", "unrolling", "Tower of Hanoi", "exponential backoff", "binary search", "induction", "growth"]
+---
+
+import HanoiLab from '@/components/HanoiLab.astro';
+
+## This week in one picture
+
+Last week you met two ways to describe a sequence:
+
+- a **recurrence**: “start here, then do this step again and again”;
+- a **formula**: “the term at position $n$ is …”.
+
+This week has one main question: **how do you get from the first to the second?** The answer is one small method, used five times. Before that we look at recursion itself, and at the end we ask how to be sure that our formula is right.
+
+| Part | Question | Capsules |
+|---|---|:-:|
+| 1 | What is recursion, and where does software use it? | 1–4 |
+| 2 | How do I turn a step rule into a formula? | 5–12 |
+| 3 | How do I know the formula is right? | 13–15 |
+
+Every capsule has the usual parts: **Idea**, an **Example**, and a **Quick check**.
+
+## Part 1 · Recursion
+
+### Capsule 1 · What is recursion?
+
+**Idea.** Recursion means: **solve a problem by using a smaller copy of the same problem.**
+
+Think of Russian dolls. How do you open a doll? Open the outer shell; inside is a **smaller doll**; open that one in the same way. You stop when you reach the smallest doll, which does not open.
+
+You already know recursion from your computer:
+
+- A **folder** contains files and **folders**.
+- A **comment** on a post can have replies, and each reply is a **comment** with its own replies.
+- A **JSON** object can contain **JSON** objects.
+
+Each of these is described using itself, one size smaller.
+
+> [!try] Quick check
+> “A queue of people is either empty, or one person followed by a **queue of people**.” Which word makes this description recursive?
+>
+> <details><summary>Answer</summary>“Queue” appears inside its own description. The inner queue is one person shorter.</details>
+
+### Capsule 2 · The two parts: base case and recursive step
+
+**Idea.** Every recursion needs **a place to stop** and **a way to get smaller**.
+
+> [!definition] Recursive definition
+> - **Base case:** the smallest version, answered directly.
+> - **Recursive step:** how to answer a bigger version using a smaller one.
+
+**Example: factorial.** $n!$ means $1 \cdot 2 \cdot 3 \cdots n$.
+
+- Base case: $0! = 1$.
+- Recursive step: $n! = n \cdot (n-1)!$
+
+Trace $4!$ by hand. Go **down** until you hit the base case, then come back **up**:
+
+$$
+\begin{aligned}
+4! &= 4 \cdot 3! \\
+3! &= 3 \cdot 2! \\
+2! &= 2 \cdot 1! \\
+1! &= 1 \cdot 0! \\
+0! &= 1 \quad \text{(base case: stop)}
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\begin{aligned}
+1! &= 1 \cdot 1 = 1 \\
+2! &= 2 \cdot 1 = 2 \\
+3! &= 3 \cdot 2 = 6 \\
+4! &= 4 \cdot 6 = 24
+\end{aligned}
+$$
+
+> [!try] Quick check
+> Fibonacci: $F_n = F_{n-1} + F_{n-2}$. Why does it need **two** base cases ($F_0$ and $F_1$)?
+>
+> <details><summary>Answer</summary>The step looks back two terms. To compute $F_2$ you need both $F_1$ and $F_0$, so both must be given.</details>
+
+### Capsule 3 · Recursion in code
+
+**Idea.** A recursive function is a function that **calls itself** with a smaller input.
+
+```python
+def factorial(n):
+    if n == 0:                        # base case
+        return 1
+    return n * factorial(n - 1)       # recursive step
+```
+
+The two lines of the definition became the two branches of the code. Nothing else is needed.
+
+**What if you forget the base case?**
+
+```python
+def broken(n):
+    return n * broken(n - 1)          # never stops
+```
+
+Every call waits for the next one, and Python has to remember all of them. That memory is called the **call stack**. When it is full, Python gives up:
+
+```text
+RecursionError: maximum recursion depth exceeded
+```
+
+In other languages the same crash is called a **stack overflow**. Yes, the famous website is named after this bug.
+
+> [!warning] Two questions for every recursive function
+> 1. **Where does it stop?** (Is there a base case?)
+> 2. **Does every call get closer to it?** (`n - 1` moves towards 0; `n + 1` would not.)
+
+> [!try] Quick check
+> `def count(n): return 1 + count(n - 1)` has no base case. Add one so that `count(3)` returns 3.
+>
+> <details><summary>Answer</summary>Add `if n == 0: return 0` as the first line. Then `count(3) = 1 + 1 + 1 + 0 = 3`.</details>
+
+### Capsule 4 · Recursion in real software
+
+**Idea.** When the **data** is recursive, the **code** is recursive.
+
+**Example: the size of a folder.** A folder contains files (with a size) and folders. Its total size is the sum of its files plus the total sizes of its sub-folders. Here a folder is a Python dictionary; a number is a file size, a dictionary is a sub-folder.
+
+```python
+project = {
+    "main.py": 4,
+    "README.md": 1,
+    "tests": {"test_main.py": 3, "data": {"big.csv": 120}},
+}
+
+def total_size(folder):
+    total = 0
+    for item in folder.values():
+        if isinstance(item, dict):
+            total += total_size(item)    # a folder: ask the same question, one level down
+        else:
+            total += item                # a file: this is the base case
+    return total
+
+total_size(project)    # 128
+```
+
+This is what the command `du` does on Linux, and what your file manager does when it shows the size of a folder.
+
+> [!industry] Where else you will write this
+> - Printing a **comment thread** with all its replies.
+> - Reading a **JSON** document of any depth.
+> - Deleting a folder (`rm -r`: the `r` stands for *recursive*).
+> - Drawing a web page: an HTML element contains HTML elements.
+
+> [!try] Quick check
+> In `total_size`, where is the base case? There is no `if n == 0`.
+>
+> <details><summary>Answer</summary>The base case is a file: for a plain number the function just adds it and does not call itself. A folder with no sub-folders makes no recursive calls at all.</details>
+
+## Part 2 · From a step rule to a closed formula
+
+### Capsule 5 · Why do we want a closed formula?
+
+**Idea.** A recurrence makes you **walk**; a closed formula lets you **jump**.
+
+> [!definition] Closed formula
+> A **closed formula** gives $a_n$ directly from $n$, without using earlier terms.
+
+Take the recurrence $a_0 = 3$, $a_n = a_{n-1} + 5$. To find $a_{1000}$ you must take 1,000 steps. With the closed formula $a_n = 3 + 5n$ you get $a_{1000} = 5003$ in one line.
+
+| | Recurrence | Closed formula |
+|---|---|---|
+| Looks like | $a_n = a_{n-1} + 5$ | $a_n = 3 + 5n$ |
+| To get $a_{1000}$ | 1,000 steps | one calculation |
+| Good for | **describing** how something changes | **predicting** and comparing |
+
+Real systems are usually **described** by a step rule (“each retry waits twice as long”, “each new user adds …”). Engineers need the closed formula to **predict**: how long, how much, how many.
+
+> [!try] Quick check
+> Is $F_n = F_{n-1} + F_{n-2}$ a closed formula?
+>
+> <details><summary>Answer</summary>No. It uses earlier terms, so it is a recurrence.</details>
+
+### Capsule 6 · The method: four steps
+
+**Idea.** **Write, unroll, guess, check.** We use the same four steps in every example.
+
+> [!tip] The four-step method
+> 1. **Write** the first five or six terms.
+> 2. **Unroll**: write each term so that you can see **how it was built**. Do **not** simplify the arithmetic.
+> 3. **Guess** the pattern in terms of $n$.
+> 4. **Check** the guess on a term you have not used.
+
+Step 2 is the important one. If you write $3, 8, 13, 18$, the pattern is hidden. If you write $3,\ 3 + 5,\ 3 + 5 + 5,\ 3 + 5 + 5 + 5$, it is in front of you.
+
+The next five capsules are five examples. In each one, cover the solution and try the four steps yourself first.
+
+### Capsule 7 · Example A: add the same number
+
+**Story.** A server’s log folder holds 3 GB today and grows by 5 GB every day. How big is it on day $n$?
+
+**Recurrence.** $a_0 = 3$, $a_n = a_{n-1} + 5$.
+
+**1. Write.** $3,\ 8,\ 13,\ 18,\ 23$
+
+**2. Unroll.**
+
+$$
+\begin{aligned}
+a_0 &= 3 \\
+a_1 &= 3 + 5 \\
+a_2 &= 3 + 5 + 5 \\
+a_3 &= 3 + 5 + 5 + 5
+\end{aligned}
+$$
+
+**3. Guess.** At position $n$ there are $n$ fives: $a_n = 3 + 5n$.
+
+**4. Check.** $a_4 = 3 + 5 \cdot 4 = 23$. ✓
+
+**Use it.** When does the 500 GB disk fill up? Solve $3 + 5n = 500$: $n \approx 99$ days. You can set the alert today.
+
+> [!note] The pattern
+> $a_n = a_{n-1} + d$ always gives $a_n = a_0 + n \cdot d$. This is the arithmetic sequence of last week.
+
+> [!try] Quick check
+> $a_0 = 10$, $a_n = a_{n-1} - 2$. Find the closed formula and $a_{20}$.
+>
+> <details><summary>Answer</summary>$a_n = 10 - 2n$, so $a_{20} = -30$.</details>
+
+### Capsule 8 · Example B: multiply by the same number
+
+**Story.** Your app calls a payment service and the call fails. Good clients do not retry at once; they wait 1 second, then 2, then 4, then 8 … This is called **exponential backoff**, and AWS, Google Cloud and Stripe all recommend it. How long is the wait before retry $n$?
+
+**Recurrence.** $w_0 = 1$, $w_n = 2 \cdot w_{n-1}$.
+
+**1. Write.** $1,\ 2,\ 4,\ 8,\ 16$
+
+**2. Unroll.**
+
+$$
+\begin{aligned}
+w_0 &= 1 \\
+w_1 &= 1 \cdot 2 \\
+w_2 &= 1 \cdot 2 \cdot 2 \\
+w_3 &= 1 \cdot 2 \cdot 2 \cdot 2
+\end{aligned}
+$$
+
+**3. Guess.** At position $n$ there are $n$ twos: $w_n = 2^n$.
+
+**4. Check.** $w_4 = 2^4 = 16$. ✓
+
+**Use it.** Retry 10 would wait $2^{10} = 1024$ seconds, about 17 minutes. That is why real clients add a **cap**: “double, but never wait more than 60 seconds”.
+
+> [!note] The pattern
+> $a_n = r \cdot a_{n-1}$ always gives $a_n = a_0 \cdot r^n$. This is the geometric sequence of last week.
+
+**A second example of the same pattern.** An app has 1,000 users and grows by 10% every month: $u_n = 1.1 \cdot u_{n-1}$, so $u_n = 1000 \cdot 1.1^n$. After 12 months: about 3,138 users.
+
+> [!try] Quick check
+> A cache entry starts with a lifetime of 5 seconds, and each time it is refreshed the lifetime triples. Closed formula for the lifetime after $n$ refreshes?
+>
+> <details><summary>Answer</summary>$t_n = 5 \cdot 3^n$.</details>
+
+### Capsule 9 · Example C: add a growing number
+
+**Story.** A team has one developer. Each new person must be able to talk to **everyone already there**. How many communication links does a team of $n$ people have?
+
+**Recurrence.** $c_1 = 0$, and person number $n$ adds $n - 1$ links: $c_n = c_{n-1} + (n - 1)$.
+
+**1. Write.** $c_1 = 0,\ c_2 = 1,\ c_3 = 3,\ c_4 = 6,\ c_5 = 10$
+
+**2. Unroll.**
+
+$$
+\begin{aligned}
+c_2 &= 1 \\
+c_3 &= 1 + 2 \\
+c_4 &= 1 + 2 + 3 \\
+c_5 &= 1 + 2 + 3 + 4
+\end{aligned}
+$$
+
+**3. Guess.** $c_n = 1 + 2 + \dots + (n - 1)$. That is Gauss’s sum from last week, up to $n - 1$:
+
+$$
+c_n = \frac{(n-1)\,n}{2}.
+$$
+
+**4. Check.** $c_5 = \dfrac{4 \cdot 5}{2} = 10$. ✓
+
+**Use it.** A team of 5 has 10 links. A team of 50 has $\dfrac{49 \cdot 50}{2} = 1225$. Ten times the people, more than a hundred times the links. This is the idea behind **Brooks’s law**: adding people to a late software project makes it later.
+
+> [!note] The pattern
+> When the step adds $1, 2, 3, \dots$ the closed formula has an $n^2$ in it. The same count appears whenever **every pair** of $n$ things meets: comparing all pairs in a list, a round-robin tournament, connecting every server to every other.
+
+> [!try] Quick check
+> In a tournament every team plays every other team once. How many matches for 18 teams?
+>
+> <details><summary>Answer</summary>$\dfrac{17 \cdot 18}{2} = 153$.</details>
+
+### Capsule 10 · Example D: double and add one (Tower of Hanoi)
+
+**Story.** Three pegs, $n$ disks of different sizes on peg A. Move the whole tower to peg C. You may move **one disk at a time**, and you may **never put a bigger disk on a smaller one**. How many moves do you need?
+
+Press **step** a few times and watch what the solution does.
+
+<HanoiLab id="hanoi-week11" />
+
+**Think recursively.** To move $n$ disks:
+
+1. move the top $n - 1$ disks out of the way (to peg B),
+2. move the biggest disk to peg C: **1 move**,
+3. move the $n - 1$ disks back on top of it.
+
+Steps 1 and 3 are the **same problem, one disk smaller**.
+
+**Recurrence.** $T_1 = 1$, $T_n = 2 \cdot T_{n-1} + 1$.
+
+**1. Write.** $1,\ 3,\ 7,\ 15,\ 31$
+
+**2. Unroll.** Adding and doubling are mixed here, so plain unrolling is messy. Use a second trick: **compare with a sequence you know.**
+
+| $n$ | 1 | 2 | 3 | 4 | 5 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| $T_n$ | 1 | 3 | 7 | 15 | 31 |
+| $2^n$ | 2 | 4 | 8 | 16 | 32 |
+
+**3. Guess.** Each term is one less than a power of two: $T_n = 2^n - 1$.
+
+**4. Check.** $T_6 = 2 \cdot 31 + 1 = 63$ and $2^6 - 1 = 63$. ✓
+
+**Use it.** For 64 disks: $2^{64} - 1 \approx 1.8 \times 10^{19}$ moves. At one move per second that is about 585 billion years.
+
+> [!industry] Hanoi in the server room
+> The **Tower of Hanoi backup rotation** is a real schedule for backup tapes and disks. Set A is used every 2nd day, set B every 4th, set C every 8th, and so on, exactly like the disks in the puzzle. With only 5 sets you can go back 16 days.
+
+> [!try] Quick check
+> $a_1 = 2$, $a_n = 2 \cdot a_{n-1} + 2$. Write five terms, compare with $2^n$, and guess.
+>
+> <details><summary>Answer</summary>$2, 6, 14, 30, 62$. Compare with $4, 8, 16, 32, 64$: each term is $2^{n+1} - 2$.</details>
+
+### Capsule 11 · Example E: cut in half
+
+**Story.** Yesterday the tests passed. Today, 1,024 commits later, they fail. Which commit broke them? Do not test them one by one. Test the **middle** commit: if it is good, the bug is in the second half; if it is bad, in the first half. Either way, half of the commits are gone. Repeat. This is `git bisect`, and it is **binary search**.
+
+**Recurrence.** Let $T(n)$ be the number of tests for $n$ commits. One test, then the same problem at half the size: $T(n) = T(n/2) + 1$, with $T(1) = 0$ (one commit left: that is the one).
+
+**1. Write** (for powers of two). $T(1) = 0,\ T(2) = 1,\ T(4) = 2,\ T(8) = 3,\ T(16) = 4$
+
+**2. Unroll.**
+
+$$
+T(16) = T(8) + 1 = T(4) + 1 + 1 = T(2) + 1 + 1 + 1 = T(1) + 1 + 1 + 1 + 1
+$$
+
+One “+1” for every time we can halve 16 before reaching 1.
+
+**3. Guess.** “How many times can I halve $n$?” has a name: the **logarithm** base 2. $T(n) = \log_2 n$.
+
+**4. Check.** $T(32) = T(16) + 1 = 5$ and $\log_2 32 = 5$. ✓
+
+**Use it.** For 1,024 commits: $\log_2 1024 = 10$ tests. For a **million** commits: about 20.
+
+> [!note] What is a logarithm, in one sentence?
+> $\log_2 n$ is the number of times you can halve $n$ until you reach 1. It is the opposite of doubling: $2^{10} = 1024$, so $\log_2 1024 = 10$.
+
+> [!try] Quick check
+> You guess a number between 1 and 128, and after each guess you hear “higher” or “lower”. How many times do you need to halve 128 to reach 1?
+>
+> <details><summary>Answer</summary>$\log_2 128 = 7$.</details>
+
+### Capsule 12 · The payoff: comparing growth
+
+**Idea.** Once you have closed formulas, you can **see which one will hurt**.
+
+Here are the formulas from this week side by side:
+
+| $n$ | $\log_2 n$ (halving) | $n$ (add a constant) | $\frac{n(n-1)}{2}$ (all pairs) | $2^n$ (doubling) |
+|:-:|:-:|:-:|:-:|:-:|
+| 10 | about 3 | 10 | 45 | 1,024 |
+| 100 | about 7 | 100 | 4,950 | a number with 31 digits |
+| 1,000 | about 10 | 1,000 | 499,500 | a number with 302 digits |
+
+Read each column from top to bottom. Halving hardly notices that $n$ grew. “All pairs” grows fast. Doubling is hopeless.
+
+This is the most practical lesson of the week. A feature that compares **all pairs** of items works with 100 test users and collapses with 100,000 real ones. When engineers say an algorithm is “$O(\log n)$”, “$O(n^2)$” or “exponential”, they are naming these columns.
+
+> [!try] Quick check
+> A search checks 1,000,000 records one by one. Another halves the range each time. About how many steps does each need?
+>
+> <details><summary>Answer</summary>About 1,000,000 against about 20 ($\log_2 1{,}000{,}000 \approx 20$).</details>
+
+## Part 3 · Is the formula right?
+
+### Capsule 13 · A guess is not a proof
+
+**Idea.** Step 4 of the method checks **a few** terms. A closed formula claims something about **every** $n$.
+
+You saw the danger in week 7: $n^2 + n + 41$ gives a prime for $n = 0, 1, \dots, 39$ and then fails at 40. Checking examples is never enough for “for every $n$”.
+
+We need a tool that covers all of $n = 1, 2, 3, \dots$ at once. For formulas that come from a recurrence there is a perfect one: **induction**.
+
+### Capsule 14 · Induction: the domino idea
+
+**Idea.** **Knock over the first domino, and make sure each domino knocks over the next.** Then they all fall.
+
+> [!definition] Proof by induction
+> To prove that a statement $P(n)$ is true for every $n \ge 1$:
+> 1. **Base case.** Show that $P(1)$ is true.
+> 2. **Inductive step.** Assume $P(k)$ is true for some $k$ (this assumption is the **inductive hypothesis**). Show that then $P(k + 1)$ is true.
+
+Why is that enough? $P(1)$ is true by the base case. The step turns $P(1)$ into $P(2)$, then $P(2)$ into $P(3)$, then $P(3)$ into $P(4)$, and it never stops.
+
+**Example 1: the Hanoi formula.** Claim: if $T_1 = 1$ and $T_n = 2T_{n-1} + 1$, then $T_n = 2^n - 1$ for every $n \ge 1$.
+
+> [!proof]
+> **Base case** ($n = 1$). $T_1 = 1$ and $2^1 - 1 = 1$. They agree.
+>
+> **Inductive step.** Assume $T_k = 2^k - 1$. We must show $T_{k+1} = 2^{k+1} - 1$.
+>
+> $$
+> \begin{aligned}
+> T_{k+1} &= 2 \cdot T_k + 1 && \text{the recurrence} \\
+> &= 2 \cdot (2^k - 1) + 1 && \text{the inductive hypothesis} \\
+> &= 2^{k+1} - 2 + 1 \\
+> &= 2^{k+1} - 1.
+> \end{aligned}
+> $$
+>
+> So the formula holds for $k + 1$. By induction it holds for every $n \ge 1$.
+
+Look at the three reasons on the right. Every induction proof about a recurrence has the same shape: **use the recurrence, use the hypothesis, tidy up.**
+
+**Example 2: Gauss’s sum.** Claim: $1 + 2 + \dots + n = \dfrac{n(n+1)}{2}$ for every $n \ge 1$.
+
+> [!proof]
+> **Base case** ($n = 1$). The left side is 1. The right side is $\dfrac{1 \cdot 2}{2} = 1$.
+>
+> **Inductive step.** Assume $1 + 2 + \dots + k = \dfrac{k(k+1)}{2}$. Add the next number, $k + 1$, to both sides:
+>
+> $$
+> 1 + 2 + \dots + k + (k + 1) = \frac{k(k+1)}{2} + (k + 1) = \frac{k(k+1) + 2(k+1)}{2} = \frac{(k+1)(k+2)}{2}.
+> $$
+>
+> That is the formula with $n = k + 1$. By induction it holds for every $n \ge 1$.
+
+> [!try] Quick check
+> You want to prove $a_n = 3 + 5n$ for the recurrence $a_0 = 3$, $a_n = a_{n-1} + 5$. Write the inductive step.
+>
+> <details><summary>Answer</summary>Assume $a_k = 3 + 5k$. Then $a_{k+1} = a_k + 5 = 3 + 5k + 5 = 3 + 5(k + 1)$. (The base case is $a_0 = 3 + 5 \cdot 0 = 3$.)</details>
+
+### Capsule 15 · Recursion and induction are twins
+
+**Idea.** They are **the same idea, used in two directions**.
+
+| | Recursion (to **compute**) | Induction (to **prove**) |
+|---|---|---|
+| Smallest case | base case: answer directly | base case: check directly |
+| Everything else | recursive step: use the answer for $n - 1$ | inductive step: use the truth for $k$ |
+| Direction | from $n$ **down** to the base | from the base **up** to every $n$ |
+
+This gives you a way to **trust recursive code**. Ask two questions:
+
+1. Is the base case right?
+2. **If** the smaller call returns the right answer, does this call return the right answer?
+
+Two yeses, and the function is right for every input. You do not have to follow the calls all the way down in your head. That is induction, used as a code review.
+
+> [!warning] The most common mistake
+> Skipping the base case. Without the first domino, nothing falls, even if the step is perfect. It is the same bug as a recursive function without a base case.
+
+> [!try] Quick check
+> For `factorial` in capsule 3, answer the two questions.
+>
+> <details><summary>Answer</summary>(1) `factorial(0)` returns 1, and $0! = 1$. ✓ (2) If `factorial(n - 1)` returns $(n-1)!$, then the function returns $n \cdot (n-1)! = n!$. ✓</details>
+
+## Summary on one page
+
+**Recursion** = base case + recursive step. Two questions: where does it stop, and does every call get closer?
+
+**The four-step method:** write, unroll, guess, check.
+
+| Step rule | Closed formula | Where you met it |
+|---|---|---|
+| $a_n = a_{n-1} + d$ | $a_0 + n \cdot d$ | a log folder growing every day |
+| $a_n = r \cdot a_{n-1}$ | $a_0 \cdot r^n$ | retry delays, user growth |
+| $a_n = a_{n-1} + (n - 1)$, $a_1 = 0$ | $\dfrac{n(n-1)}{2}$ | links in a team, all pairs |
+| $T_n = 2\,T_{n-1} + 1$, $T_1 = 1$ | $2^n - 1$ | Tower of Hanoi |
+| $T(n) = T(n/2) + 1$, $T(1) = 0$ | $\log_2 n$ | `git bisect`, binary search |
+
+**Induction** proves the formula for every $n$: base case, then “if it holds for $k$, it holds for $k + 1$”.
+
+## Practice
+
+> [!try] Exercises
+> 1. Write a recursive definition (base case and step) of $2^n$.
+> 2. Trace `factorial(3)` by hand: write every call and every returned value.
+> 3. What is wrong with `def f(n): return 1 if n == 0 else f(n - 2)` when you call `f(5)`?
+> 4. $a_0 = 7$, $a_n = a_{n-1} + 4$. Use the four steps to find a closed formula. What is $a_{50}$?
+> 5. $a_0 = 3$, $a_n = 5 \cdot a_{n-1}$. Closed formula?
+> 6. A new social app: on day 1 there is 1 user, and on day $n$ exactly $n$ new users join. Write the recurrence for the total and find the closed formula.
+> 7. $a_1 = 1$, $a_n = 3 \cdot a_{n-1} + 2$. Write five terms, compare with $3^n$, and guess the closed formula.
+> 8. A sorted list has 4,096 names. How many halving steps does binary search need?
+> 9. A retry policy waits $100, 200, 400, \dots$ milliseconds. How long is the wait before retry 8 (counting from retry 0)?
+> 10. Prove by induction: if $a_0 = 3$ and $a_n = 5 \cdot a_{n-1}$, then $a_n = 3 \cdot 5^n$ for every $n \ge 0$.
+
+<details>
+<summary>Answers</summary>
+
+1. Base case: $2^0 = 1$. Step: $2^n = 2 \cdot 2^{n-1}$.
+2. `factorial(3)` calls `factorial(2)`, which calls `factorial(1)`, which calls `factorial(0)`. Returns: 1, then $1 \cdot 1 = 1$, then $2 \cdot 1 = 2$, then $3 \cdot 2 = 6$.
+3. $5 \to 3 \to 1 \to -1 \to -3 \dots$ It jumps over the base case 0 and never stops: `RecursionError`.
+4. $7,\ 7 + 4,\ 7 + 4 + 4, \dots$ so $a_n = 7 + 4n$ and $a_{50} = 207$.
+5. $a_n = 3 \cdot 5^n$.
+6. $u_1 = 1$, $u_n = u_{n-1} + n$. Unrolled: $1 + 2 + \dots + n$, so $u_n = \dfrac{n(n+1)}{2}$.
+7. $1, 5, 17, 53, 161$. Compare with $3, 9, 27, 81, 243$: each term is $2 \cdot 3^{n-1} - 1$. (Check: $2 \cdot 81 - 1 = 161$. ✓)
+8. $\log_2 4096 = 12$.
+9. $100 \cdot 2^8 = 25{,}600$ ms, about 26 seconds.
+10. Base case: $a_0 = 3 = 3 \cdot 5^0$. Step: assume $a_k = 3 \cdot 5^k$. Then $a_{k+1} = 5 \cdot a_k = 5 \cdot 3 \cdot 5^k = 3 \cdot 5^{k+1}$.
+</details>
+
+## Before the lab
+
+In [Lab 10](/labs/lab-10) you write this week in Python: two recursive functions (one walks a folder tree), a tool that unrolls any recurrence and tests your closed formula against it, the Tower of Hanoi, retry delays with a cap, and your own `git bisect`.
