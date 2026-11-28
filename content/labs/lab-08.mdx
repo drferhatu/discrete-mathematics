@@ -1,0 +1,207 @@
+---
+lab: 8
+week: 9
+title: "Relations and Functions: Practice"
+description: "Eight small exercises on week 9: the four properties of a relation, equivalence classes, and one-to-one, onto and inverse functions. Practice only: nothing to accept, nothing to push, no grade."
+assignment: lab08
+mode: practice
+status: open
+duration: "30–45 min"
+points: 0
+files: ["relations.py"]
+topics: ["reflexive, symmetric, antisymmetric, transitive", "equivalence classes", "one-to-one, onto, inverse"]
+---
+
+## What this is
+
+This lab is **practice only**. There is nothing to accept on Classroom 50, nothing to push and no grade. Work wherever you like: your own computer, Codespaces, Colab, or any online Python.
+
+It turns the [week 9 notes](/weeks/week-09) into eight tiny Python functions. Most of them are **one line**.
+
+## How to work
+
+1. Download the file: [relations.py](/practice/lab08/relations.py).
+2. Fill in one function at a time.
+3. Run it:
+
+<Terminal cmd="python relations.py" out={`:( is_reflexive  (not written yet)
+:( is_symmetric  (not written yet)
+...
+0/8 exercises done`} />
+
+Every `:(` turns into `:)` when that exercise is right. No `pytest` and no installation are needed.
+
+**Two conventions.** A relation is a Python **set of pairs**, such as `R = {(1, 2), (2, 1)}`. A function is a Python **dictionary**, such as `f = {"a": 1, "b": 2}`.
+
+Try each exercise before you open its solution.
+
+## Part 1 · Relations
+
+### Exercise 1 · Reflexive
+
+**`is_reflexive(R, A)`**: every element of the set `A` has its loop. (Capsule 3.)
+
+```python
+is_reflexive({(1, 1), (2, 2), (3, 3), (1, 2)}, {1, 2, 3})   # True
+is_reflexive({(1, 1), (2, 2)}, {1, 2, 3})                   # False: (3, 3) is missing
+```
+
+**Hint.** `all(... for a in A)` checks something for every `a`.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_reflexive(R, A):
+    return all((a, a) in R for a in A)
+```
+</details>
+
+### Exercise 2 · Symmetric
+
+**`is_symmetric(R)`**: every arrow has a return arrow. (Capsule 4.)
+
+```python
+is_symmetric({(1, 2), (2, 1)})            # True
+is_symmetric({(1, 2), (2, 1), (2, 3)})    # False: (3, 2) is missing
+```
+
+**Hint.** Loop over the pairs with `for (a, b) in R` and look for `(b, a)`.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_symmetric(R):
+    return all((b, a) in R for (a, b) in R)
+```
+</details>
+
+### Exercise 3 · Antisymmetric
+
+**`is_antisymmetric(R)`**: no two **different** elements point at each other. (Capsule 5.)
+
+```python
+is_antisymmetric({(1, 2), (2, 3), (1, 1)})   # True
+is_antisymmetric({(1, 2), (2, 1)})           # False
+```
+
+**Hint.** A pair `(a, b)` is fine if `a == b`, or if `(b, a)` is **not** in `R`.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_antisymmetric(R):
+    return all(a == b or (b, a) not in R for (a, b) in R)
+```
+</details>
+
+### Exercise 4 · Transitive
+
+**`is_transitive(R)`**: every two-step path has its shortcut. (Capsule 6.)
+
+```python
+is_transitive({(1, 2), (2, 3), (1, 3)})   # True
+is_transitive({(1, 2), (2, 3)})           # False: the shortcut (1, 3) is missing
+```
+
+**Hint.** Take two pairs `(a, b)` and `(c, d)`. If `b == c`, they form a path $a \to b \to d$, so `(a, d)` must be in `R`.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_transitive(R):
+    return all((a, d) in R for (a, b) in R for (c, d) in R if b == c)
+```
+</details>
+
+### Exercise 5 · An equivalence class
+
+**`equivalence_class(R, a)`**: the set of all `b` with `(a, b)` in `R`. (Capsule 7.)
+
+```python
+PARITY = {(a, b) for a in range(1, 7) for b in range(1, 7) if a % 2 == b % 2}
+equivalence_class(PARITY, 1)   # {1, 3, 5}
+equivalence_class(PARITY, 4)   # {2, 4, 6}
+```
+
+**Hint.** A set comprehension: keep the second element of every pair whose first element is `a`.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def equivalence_class(R, a):
+    return {b for (x, b) in R if x == a}
+```
+</details>
+
+## Part 2 · Functions
+
+### Exercise 6 · One-to-one
+
+**`is_one_to_one(f)`**: different inputs give different outputs. (Capsule 11.)
+
+```python
+is_one_to_one({"a": 1, "b": 2, "c": 3})   # True
+is_one_to_one({"a": 1, "b": 1, "c": 3})   # False: a and b share the output 1
+```
+
+**Hint.** Put the outputs `f.values()` into a `set`. If nothing was shared, the set is as large as the dictionary.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_one_to_one(f):
+    return len(set(f.values())) == len(f)
+```
+</details>
+
+### Exercise 7 · Onto
+
+**`is_onto(f, B)`**: every element of the codomain `B` is hit. (Capsule 12.)
+
+```python
+is_onto({"a": 1, "b": 1, "c": 3}, {1, 2, 3})   # False: 2 is never an output
+is_onto({"a": 1, "b": 1, "c": 3}, {1, 3})      # True
+```
+
+**Hint.** Compare the set of outputs with `B`. Notice that the answer depends on `B`: onto **what**?
+
+<details>
+<summary>Solution</summary>
+
+```python
+def is_onto(f, B):
+    return set(f.values()) == set(B)
+```
+</details>
+
+### Exercise 8 · Inverse
+
+**`inverse(f)`**: turn every arrow around. Assume `f` is a bijection. (Capsule 15.)
+
+```python
+inverse({"a": 1, "b": 2, "c": 3})   # {1: "a", 2: "b", 3: "c"}
+```
+
+**Hint.** A dictionary comprehension over `f.items()` with key and value swapped.
+
+<details>
+<summary>Solution</summary>
+
+```python
+def inverse(f):
+    return {b: a for a, b in f.items()}
+```
+</details>
+
+## If you want more
+
+1. Write `is_equivalence(R, A)` and `is_partial_order(R, A)` from your four property functions.
+2. Write `compose(g, f)`: the dictionary of $g \circ f$. Check with an example that `compose(g, f)` and `compose(f, g)` differ.
+3. What does `inverse` return when `f` is **not** one-to-one? Try it, and explain it with capsule 15.
+4. Open the relation lab in the [week 9 notes](/weeks/week-09#try-all-four-properties), build a relation, and test the same pairs with your functions.

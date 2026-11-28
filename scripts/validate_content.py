@@ -83,7 +83,7 @@ def main():
                     errors.append(f"template {tdir.name}: missing {need}")
             if not (ROOT / "labs" / "autograders" / tdir.name / "tests.json").exists():
                 errors.append(f"template {tdir.name}: missing labs/autograders/{tdir.name}/tests.json")
-        elif fm.get("status") == "open":
+        elif fm.get("status") == "open" and fm.get("mode") != "practice":  # practice labs have no template
             errors.append(f"{p.name}: status open but no template at labs/templates/{fm.get('assignment')}")
 
     # weeks

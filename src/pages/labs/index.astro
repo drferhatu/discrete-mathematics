@@ -64,9 +64,9 @@ const STATUS: Record<string, string> = { open: 'bg-true-soft text-true', closed:
             <span class="min-w-0">
               <span class="block font-semibold text-ink group-hover:text-brand">{l.data.title}</span>
               <span class="block text-sm text-ink-2">{l.data.description}</span>
-              <span class="mt-1 block font-mono text-[11px] text-ink-3">week {l.data.week} · {labWeekDate(l)} · due {formatDue(labDue(l))} · {l.data.topics.join(' · ')}</span>
+              <span class="mt-1 block font-mono text-[11px] text-ink-3">week {l.data.week} · {labWeekDate(l)} · {l.data.mode === 'practice' ? 'practice, not graded' : `due ${formatDue(labDue(l))}`} · {l.data.topics.join(' · ')}</span>
             </span>
-            <span class:list={['justify-self-start rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase sm:justify-self-end', STATUS[l.data.status]]}>{l.data.status === 'draft' ? 'coming soon' : l.data.status}</span>
+            <span class:list={['justify-self-start rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase sm:justify-self-end', STATUS[l.data.status]]}>{l.data.mode === 'practice' ? 'practice' : l.data.status === 'draft' ? 'coming soon' : l.data.status}</span>
           </a>
         </li>
       ))}

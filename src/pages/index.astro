@@ -148,7 +148,7 @@ const day = [
           <a href={href('/labs')} class="text-sm text-ink-3 hover:text-ink">All labs →</a>
         </div>
         <ul class="mt-4 space-y-3">
-          {labs.filter((l) => l.data.status !== 'draft').slice(0, 3).map((l) => (
+          {labs.filter((l) => l.data.status !== 'draft' && l.data.mode !== 'practice').slice(0, 3).map((l) => (
             <li>
               <a href={labHref(l.id)} class="card group flex items-center gap-4 p-4 hover:border-line-2">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-mono text-sm font-semibold text-paper">L{l.data.lab}</span>

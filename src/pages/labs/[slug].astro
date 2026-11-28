@@ -16,6 +16,7 @@ const { lab, prev, next } = Astro.props;
 const d = lab.data;
 const { Content, headings } = await render(lab);
 const templateMode = d.mode === 'template';
+const practice = d.mode === 'practice';
 const templateRepo = `${course.classroom.org}/${course.classroom.prefix}-${d.assignment}-template`;
 const createUrl = labStartUrl(lab);
 const acceptUrl = labStartUrl(lab);
@@ -31,7 +32,8 @@ const repo = templateMode ? `YOUR-USERNAME/${course.classroom.prefix}-${d.assign
         <h1 class="display mt-2 text-5xl leading-[1] text-ink md:text-6xl">{d.title}</h1>
         <p class="mt-4 max-w-2xl text-lg text-ink-2">{d.description}</p>
         {d.status === 'draft' && <p class="mt-4 inline-block rounded-md bg-brand-soft px-3 py-1.5 font-mono text-xs text-brand">Preview · this lab opens in week {d.week}</p>}
-        {d.status === 'open' && (
+        {practice && <p class="mt-4 inline-block rounded-md bg-true-soft px-3 py-1.5 font-mono text-xs text-true">Practice · nothing to accept or push · not graded</p>}
+        {d.status === 'open' && !practice && (
           <div class="mt-6 flex flex-wrap gap-3">
             {templateMode
               ? <a href={createUrl} target="_blank" rel="noopener" class="btn-accent">Create your copy ↗</a>
@@ -43,9 +45,9 @@ const repo = templateMode ? `YOUR-USERNAME/${course.classroom.prefix}-${d.assign
       <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line text-sm shadow-soft">
         {[
           ['week', `${d.week} · ${labWeekDate(lab)}`],
-          ['due', formatDue(labDue(lab)) || 'see announcement'],
-          ['assignment', d.assignment],
-          ['points', `${d.points} (autograded)`],
+          ['due', practice ? 'no deadline' : formatDue(labDue(lab)) || 'see announcement'],
+          ['assignment', practice ? 'none (practice)' : d.assignment],
+          ['points', practice ? 'not graded' : `${d.points} (autograded)`],
           ['time', d.duration],
         ].map(([k, v]) => (
           <div class="bg-card p-4"><dt class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3">{k}</dt><dd class="mt-1 font-mono text-ink">{v}</dd></div>
@@ -71,7 +73,13 @@ const repo = templateMode ? `YOUR-USERNAME/${course.classroom.prefix}-${d.assign
     <aside class="hidden lg:block">
       <div class="sticky top-24 space-y-6">
         <Toc headings={headings} />
-        <div class="rounded-xl border border-line bg-card p-4 text-sm">
+        {practice && (
+          <div class="rounded-xl border border-line bg-card p-4 text-sm">
+            <p class="eyebrow mb-2">Practice lab</p>
+            <p class="text-xs text-ink-2">Work anywhere you like. There is no repository, no push and no grade.</p>
+          </div>
+        )}
+        <div class:list={['rounded-xl border border-line bg-card p-4 text-sm', practice && '!hidden']}>
           <p class="eyebrow mb-2">Your repository</p>
           <p class="break-all font-mono text-xs text-ink">{repo}</p>
           {templateMode ? (
