@@ -1,0 +1,112 @@
+---
+/**
+ * Counting lab: choose n letters and k positions, then one of three ways of counting
+ * (strings, arrangements, selections). Shows the formula with numbers and the full list.
+ */
+interface Props { id?: string; }
+const { id = 'counting' } = Astro.props;
+const kinds = [
+  { id: 'str', label: 'order matters · repeats allowed' },
+  { id: 'perm', label: 'order matters · no repeats' },
+  { id: 'comb', label: 'order does not matter · no repeats' },
+];
+---
+<div class="countlab card my-8 overflow-hidden shadow-soft" data-countlab id={id}>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-paper-2/70 px-4 py-2.5">
+    <span class="font-mono text-[11px] text-ink-3">counting lab · pick k letters out of n</span>
+    <span class="font-mono text-[11px] text-ink-3">the same letters, three different questions</span>
+  </div>
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-4 sm:px-5">
+    <span class="flex items-center gap-2">
+      <span class="font-mono text-[13px] text-ink-2">n</span>
+      {[2, 3, 4, 5, 6].map((n) => (
+        <button type="button" data-count-n={n} aria-pressed={n === 4 ? 'true' : 'false'}
+          class="count-btn size-8 rounded-md border border-line font-mono text-[13px] text-ink-2 hover:border-brand">{n}</button>
+      ))}
+    </span>
+    <span class="flex items-center gap-2">
+      <span class="font-mono text-[13px] text-ink-2">k</span>
+      {[1, 2, 3, 4].map((k) => (
+        <button type="button" data-count-k={k} aria-pressed={k === 2 ? 'true' : 'false'}
+          class="count-btn size-8 rounded-md border border-line font-mono text-[13px] text-ink-2 hover:border-brand">{k}</button>
+      ))}
+    </span>
+  </div>
+  <div class="flex flex-wrap gap-1.5 px-4 pt-3 sm:px-5">
+    {kinds.map((k, i) => (
+      <button type="button" data-count-kind={k.id} aria-pressed={i === 0 ? 'true' : 'false'}
+        class="count-btn rounded-md border border-line px-2.5 py-1.5 font-mono text-[12px] text-ink-2 hover:border-brand hover:text-brand">{k.label}</button>
+    ))}
+  </div>
+  <div class="px-4 pt-4 sm:px-5" aria-live="polite">
+    <p class="m-0 font-mono text-[13px] text-ink-3" data-count-name></p>
+    <p class="m-0 mt-1 font-mono text-[15px] text-ink"><span data-count-formula></span> = <span data-count-total class="text-xl font-bold"></span></p>
+  </div>
+  <div class="p-4 sm:p-5">
+    <div class="count-list" data-count-list></div>
+    <p class="m-0 mt-2 font-mono text-[11px] text-ink-3" data-count-more></p>
+  </div>
+</div>
+
+<style is:global>
+  .countlab .count-btn[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); font-weight: 700; }
+  .countlab .count-list { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 13rem; overflow-y: auto; }
+  .countlab .count-list span { border: 1px solid var(--line); border-radius: 0.35rem; padding: 0.1rem 0.45rem; font: 13px ui-monospace, monospace; color: var(--ink); background: var(--paper); }
+</style>
+
+<script>
+  const LIMIT = 150;
+
+  document.querySelectorAll<HTMLElement>('[data-countlab]').forEach((root) => {
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    let n = 4, k = 2, kind = 'str';
+
+    // list every choice, letter by letter; `from` is only used when order does not matter
+    const build = (): string[] => {
+      const letters = 'ABCDEF'.slice(0, n).split('');
+      const out: string[] = [];
+      const go = (word: string, from: number) => {
+        if (word.length === k) { out.push(word); return; }
+        for (let i = kind === 'comb' ? from : 0; i < n; i++) {
+          if (kind !== 'str' && word.includes(letters[i])) continue;
+          go(word + letters[i], i + 1);
+        }
+      };
+      go('', 0);
+      return out;
+    };
+
+    const draw = () => {
+      const items = build();
+      const falling = Array.from({ length: k }, (_, i) => n - i);
+      const fact = Array.from({ length: k }, (_, i) => k - i);
+      const name = $('[data-count-name]'), formula = $('[data-count-formula]');
+      if (kind === 'str') {
+        name.textContent = `strings of length ${k}: every position has ${n} choices`;
+        formula.innerHTML = `${n}<sup>${k}</sup>`;
+      } else if (kind === 'perm') {
+        name.textContent = `arrangements P(${n}, ${k}): each letter at most once, and AB is different from BA`;
+        formula.textContent = falling.join(' · ');
+      } else {
+        name.textContent = `selections C(${n}, ${k}): each letter at most once, and AB is the same as BA`;
+        formula.textContent = `(${falling.join(' · ')}) / (${fact.join(' · ')})`;
+      }
+      $('[data-count-total]').textContent = String(items.length);
+      $('[data-count-list]').innerHTML = items.length
+        ? items.slice(0, LIMIT).map((w) => `<span>${w}</span>`).join('')
+        : '<span>nothing: k is larger than n</span>';
+      $('[data-count-more]').textContent = items.length > LIMIT ? `… and ${items.length - LIMIT} more` : '';
+    };
+
+    const group = (attr: string, set: (v: string) => void) =>
+      root.querySelectorAll<HTMLButtonElement>(`[${attr}]`).forEach((b) => b.addEventListener('click', () => {
+        root.querySelectorAll(`[${attr}]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        set(b.getAttribute(attr)!);
+        draw();
+      }));
+    group('data-count-n', (v) => { n = +v; });
+    group('data-count-k', (v) => { k = +v; });
+    group('data-count-kind', (v) => { kind = v; });
+    draw();
+  });
+</script>

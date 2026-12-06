@@ -1,0 +1,269 @@
+---
+lab: 11
+week: 12
+title: "Counting, Pigeonholes and Birthdays"
+description: "Count the jobs of a CI matrix, size password spaces, write P(n, k) and C(n, k) yourself, build Pascal's triangle, find hash collisions, and compute the famous 23 of the birthday paradox."
+assignment: lab11
+mode: classroom50
+status: open
+duration: "70 min"
+points: 100
+files: ["counting.py"]
+topics: ["product rule", "sum rule", "permutations", "combinations", "Pascal's triangle", "pigeonhole", "birthday paradox"]
+---
+
+## Goal
+
+You will write the [week 12 notes](/weeks/week-12) in Python: eleven small functions in four parts. Most of them are one to four lines. Each one matches a capsule, and each step below tells you which.
+
+| Part | You write | Capsules |
+|---|---|:-:|
+| A | `count_configs`, `password_space`, `password_space_up_to`, `with_at_least_one_digit` | 2, 3, 5, 6 |
+| B | `arrangements`, `choose`, `pascal_row` | 8, 9, 11 |
+| C | `fullest_box`, `find_collision` | 13, 14 |
+| D | `all_different`, `people_needed` | 15 |
+
+Everything happens in one file, `counting.py`. Work from top to bottom and run `python check.py` after each function.
+
+One rule for this lab: **write the formulas yourself.** Do not use `math.comb`, `math.perm`, `math.factorial` or `itertools`; the checks look for them. You do not need any import.
+
+## Steps
+
+<Step n={1} title="Accept Lab 11 and open it" time="3 min" id="accept">
+
+Click the orange **Accept lab lab11** button at the top of this page and then **Accept assignment**. When the checklist finishes, click **Open repository**. Then open it with the green **Code** button → **Codespaces** → **Create codespace on main**.
+
+You may also work on your own computer or in the browser; see [Other ways to work and submit](#other-ways-to-work-and-submit).
+
+Run the checks once. None of them pass yet.
+
+<Terminal cmd="python check.py" out={`:| count_configs multiplies the numbers of choices (product rule)
+    not implemented yet (still raises NotImplementedError)
+...
+0/15 checks passed`} />
+
+</Step>
+
+<Step n={2} title="Part A: how many CI jobs?" time="5 min" id="configs">
+
+**`count_configs(options)`** is the product rule (capsule 2). `options` is a dictionary: each key is a setting and each value is the list of choices for it. Return the number of different configurations.
+
+```python
+count_configs({"os": ["linux", "mac", "windows"], "python": ["3.11", "3.12"]})   # 6
+count_configs({})                                                               # 1
+```
+
+**Hint.** Start with `total = 1`. Loop over `options.values()` and multiply `total` by `len(choices)`.
+
+Why is the empty answer 1 and not 0? With no settings there is exactly one configuration: the one where you chose nothing. It is also what the loop gives you if you start at 1.
+
+</Step>
+
+<Step n={3} title="Part A: password spaces" time="10 min" id="passwords">
+
+Three one-line functions.
+
+**`password_space(alphabet_size, length)`**: how many passwords of exactly this length (capsule 5)? That is $k^n$; in Python, `alphabet_size ** length`.
+
+```python
+password_space(10, 4)   # 10000
+```
+
+**`password_space_up_to(alphabet_size, min_length, max_length)`**: how many passwords with a length from `min_length` to `max_length`, both included? Different lengths do not overlap, so use the sum rule (capsule 3): add `password_space` for each length.
+
+```python
+password_space_up_to(10, 1, 3)   # 1110  =  10 + 100 + 1000
+```
+
+**Hint.** `range(min_length, max_length + 1)`. Do not forget the `+ 1`.
+
+**`with_at_least_one_digit(length)`**: characters are lowercase letters or digits, 36 symbols. How many passwords of this length have at least one digit? Count the opposite (capsule 6): all passwords minus the passwords made of letters only.
+
+```python
+with_at_least_one_digit(2)   # 620  =  36² − 26²
+```
+
+</Step>
+
+<Step n={4} title="Part B: order matters" time="7 min" id="arrangements">
+
+**`arrangements(n, k)`** returns $P(n, k)$ (capsule 8): $n \cdot (n-1) \cdot (n-2) \cdots$ with exactly $k$ factors.
+
+```python
+arrangements(8, 3)   # 336  =  8 · 7 · 6
+arrangements(5, 5)   # 120  =  5!
+arrangements(5, 0)   # 1
+arrangements(3, 5)   # 0
+```
+
+**Hint.**
+
+```python
+result = 1
+for i in range(k):
+    result *= n - i
+```
+
+Look at `arrangements(3, 5)`: the factors are $3 \cdot 2 \cdot 1 \cdot 0 \cdot (-1)$. The zero makes the answer 0 by itself, so you do not need an `if`.
+
+</Step>
+
+<Step n={5} title="Part B: order does not matter" time="7 min" id="choose">
+
+**`choose(n, k)`** returns $C(n, k)$ (capsule 9). Every group of $k$ things appears $k!$ times among the arrangements, so divide:
+
+$$
+C(n, k) = \frac{P(n, k)}{k!}
+$$
+
+You already have both parts: $P(n, k)$ is `arrangements(n, k)`, and $k!$ is `arrangements(k, k)`.
+
+```python
+choose(5, 2)    # 10
+choose(49, 6)   # 13983816
+```
+
+**Use `//`, not `/`.** With `/` Python switches to decimal numbers, which are not exact for huge values; a check tries `choose(100, 50)`, a number with 30 digits.
+
+</Step>
+
+<Step n={6} title="Part B: Pascal's triangle" time="8 min" id="pascal">
+
+**`pascal_row(n)`** returns row $n$ of the triangle as a list (capsule 11). Build it with the triangle's own rule: start with `[1]`, and make the next row $n$ times.
+
+```python
+pascal_row(0)   # [1]
+pascal_row(4)   # [1, 4, 6, 4, 1]
+```
+
+**Hint.** One step from a row to the next: 1 at both ends, and in between the sum of each pair of neighbours.
+
+```python
+row = [1] + [row[i] + row[i + 1] for i in range(len(row) - 1)] + [1]
+```
+
+The checks compare every row with $C(n, k)$ and make sure each row adds up to $2^n$.
+
+</Step>
+
+<Step n={7} title="Part C: the fullest box" time="5 min" id="fullest">
+
+**`fullest_box(items, boxes)`** is the generalized pigeonhole principle (capsule 13): the number that some box is guaranteed to reach, $\lceil \text{items} / \text{boxes} \rceil$.
+
+```python
+fullest_box(13, 12)    # 2
+fullest_box(1000, 6)   # 167
+fullest_box(12, 12)    # 1
+```
+
+**Hint.** Rounding up with whole numbers only: `(items + boxes - 1) // boxes`. Avoid `math.ceil(items / boxes)`: the `/` makes a decimal number, and one check uses numbers too big for decimals to be exact.
+
+</Step>
+
+<Step n={8} title="Part C: find a collision" time="10 min" id="collision">
+
+**`find_collision(items, bucket)`**: `bucket` is a function that puts each item into a box (think of a hash function). Go through the items in order and return the **first collision** you meet, as a pair `(earlier_item, later_item)`. If every item gets its own box, return `None`.
+
+```python
+find_collision(["ada", "bob", "cleo", "dan"], len)   # ("ada", "bob"): both have length 3
+find_collision(["a", "bb", "ccc"], len)              # None
+```
+
+**Hint.** Remember who is in each box with a dictionary.
+
+```python
+seen = {}
+for item in items:
+    b = bucket(item)
+    # if b is already in seen: return (seen[b], item)
+    # otherwise: remember it, seen[b] = item
+return None
+```
+
+This is how duplicate-file finders work: hash every file, and look closer only when two files land in the same box. One check gives your function 8 words and a hash with 7 possible values. By the pigeonhole principle, a collision must come out.
+
+</Step>
+
+<Step n={9} title="Part D: all birthdays different" time="7 min" id="all-different">
+
+**`all_different(k, days=365)`** returns the probability that `k` people all have different birthdays (capsule 15):
+
+$$
+\frac{365}{365} \cdot \frac{364}{365} \cdot \frac{363}{365} \cdots \quad (k \text{ factors})
+$$
+
+```python
+all_different(2)     # 0.99726…
+all_different(23)    # 0.49270…
+all_different(366)   # 0.0
+```
+
+**Hint.** The same loop as `arrangements`, with a division inside:
+
+```python
+p = 1.0
+for i in range(k):
+    p *= (days - i) / days
+```
+
+Use the parameter `days`, not the number 365: the next function calls it with other values.
+
+</Step>
+
+<Step n={10} title="Part D: how many people are needed?" time="5 min" id="people-needed">
+
+**`people_needed(days=365)`** returns the smallest `k` for which a shared birthday has a probability of at least 0.5, that is, the first `k` with `1 - all_different(k, days) >= 0.5`.
+
+```python
+people_needed()        # 23
+people_needed(65536)   # 302
+```
+
+**Hint.** Start with `k = 1` and add 1 `while 1 - all_different(k, days) < 0.5`.
+
+The second line is the software version of the paradox: a 16-bit hash has 65,536 possible values, but 302 files are enough for a likely collision. Compare with $\sqrt{65536} = 256$.
+
+Now run `python counting.py`. The last line is a simulation: 10,000 random rooms of 23 people. About half of them have a shared birthday, as your formula says.
+
+</Step>
+
+<Step n={11} title="Submit" time="1 min" id="submit">
+
+When `python check.py` reports `15/15 checks passed`, or when you have done as much as you can, push your work. **Every push is graded out of 100.**
+
+<Terminal lines={['git add -A', 'git commit -m "Lab 11"', 'git push']} />
+
+About two minutes later your score appears under **Releases** on your repository page. Your last push before **Friday 23:59** is the one that counts.
+
+</Step>
+
+## Other ways to work and submit
+
+You do not have to use Codespaces or a terminal.
+
+**Work anywhere:** on your own computer (download the repository with **Code → Download ZIP**, then run `pip install pytest` and `python check.py`), on [cs50.dev](https://cs50.dev), in Google Colab, or in [github.dev](https://github.dev) by pressing <span class="kbd">.</span> on your repository page.
+
+**Submit from the browser:** open `counting.py` in your repository on github.com, click the pencil icon ✎, select everything and paste your **whole** file, then click **Commit changes**. Alternatively, use **Add file → Upload files** and drag your `counting.py` in. Keep the file name exactly `counting.py`. Every commit is graded in the same way as a push.
+
+## If you want more (optional, not graded)
+
+1. How long would it take to try every password of 10 lowercase letters at ten billion guesses per second? Use `password_space`.
+2. Git short IDs have 7 hex characters, so there are $16^7$ possible IDs. For a number that big the loop in `people_needed` is slow; the rule of thumb $1.18 \cdot \sqrt{N}$ gives the answer at once. First compare the rule with your exact results for 365 and 65,536, then use it for $16^7$.
+3. Write `list_choices(things, k)` that returns the actual groups, not only their number. Check that its length is `choose(len(things), k)`.
+
+## Troubleshooting
+
+> [!note] “write the formulas yourself”
+> The file contains `math.comb`, `math.perm`, `math.factorial` or `itertools` somewhere, perhaps in a comment or in an experiment at the bottom. Remove it.
+
+> [!note] `choose(100, 50)` is wrong, or is a number like `1.0089e+29`
+> You divided with `/`. Use `//`.
+
+> [!note] `password_space_up_to(10, 4, 6)` gives 110000
+> The longest length is missing: `range(min_length, max_length + 1)`.
+
+> [!note] `find_collision` returns the pair the wrong way round
+> The item that was in the box **first** comes first: `(seen[b], item)`.
+
+> [!note] `people_needed(2)` gives 3
+> The condition is “at least 0.5”: keep going only `while … < 0.5`, not `<= 0.5`.

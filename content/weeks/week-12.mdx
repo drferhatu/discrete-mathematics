@@ -1,0 +1,571 @@
+---
+week: 12
+title: "Counting and the Pigeonhole Principle"
+description: "Fifteen short capsules: how to count without listing (multiply, add, subtract the overlap, count the opposite), when order matters and when it does not, and the pigeonhole principle, with passwords, test matrices, hash collisions and the birthday paradox."
+module: m5
+status: ready
+reading: "Rosen 6.1–6.4"
+lab: lab-11
+objectives:
+  - "Use the product rule for “and then” and the sum rule for “or”, and subtract the overlap when two cases share items."
+  - "Count strings of length n over k symbols, and use it to size a password space."
+  - "Count “at least one” by counting the opposite."
+  - "Tell apart arrangements (order matters) and selections (order does not matter), and compute n!, P(n, k) and C(n, k)."
+  - "Build Pascal's triangle from its recurrence."
+  - "State the pigeonhole principle and its generalized form, and use them to show that something must happen."
+  - "Explain the birthday paradox and what it says about hash collisions."
+wow:
+  title: "With 23 people in a room, two probably share a birthday."
+  text: "There are 365 days and only 23 people, so it feels impossible. But the right thing to count is pairs of people, and 23 people make 253 pairs. The same counting tells engineers how long a hash must be: collisions come much sooner than intuition says."
+industry:
+  - {"t": "CI test matrices", "d": "3 operating systems × 4 Python versions × 2 databases = 24 jobs. The product rule tells you the size of the bill before you push."}
+  - {"t": "Passwords and keys", "d": "A password policy is a counting problem: symbols to the power of length. Length wins over fancy symbols."}
+  - {"t": "Hash collisions", "d": "The pigeonhole principle says collisions must exist; the birthday paradox says how soon they appear. Git, UUIDs and hash tables are all designed around this."}
+  - {"t": "Load balancing and capacity", "d": "1,000 requests on 6 servers: some server gets at least 167. The generalized pigeonhole principle gives the worst case you must plan for."}
+slides: []
+resources:
+  - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Chapter 1, counting"}
+  - {"title": "Mathematics for Computer Science (Lehman, Leighton, Meyer)", "url": "https://courses.csail.mit.edu/6.042/spring18/mcs.pdf", "note": "Chapter 15, cardinality rules"}
+  - {"title": "Birthday problem (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Birthday_problem"}
+  - {"title": "GitHub Actions: running variations of jobs with a matrix", "url": "https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs", "note": "the product rule in a YAML file"}
+tags: ["counting", "product rule", "sum rule", "inclusion-exclusion", "complement", "factorial", "permutation", "combination", "binomial coefficient", "Pascal's triangle", "pigeonhole", "birthday paradox", "hash collision", "password"]
+---
+
+import CountingLab from '@/components/CountingLab.astro';
+
+## This week in one picture
+
+This week has one question: **how many?**
+
+How many passwords are there? How many test jobs will this pipeline start? How many ways can I pick 2 reviewers from a team of 5? You could list them all and count with your finger. This week you learn to get the number **without listing**.
+
+| Part | Question | Capsules |
+|---|---|:-:|
+| 1 | Which four small rules do all the work? | 1–6 |
+| 2 | Does the order matter? | 7–11 |
+| 3 | What **must** happen when there are too many things? | 12–15 |
+
+Every capsule has the usual parts: **Idea**, an **Example**, and a **Quick check**.
+
+## Part 1 · Four small rules
+
+### Capsule 1 · Counting without listing
+
+**Idea.** Counting means answering **“how many?”** by thinking, not by listing.
+
+A café sells 3 sizes of coffee and 4 kinds of milk. How many different drinks? You could write all of them:
+
+small–whole, small–oat, small–soy, small–none, medium–whole, …
+
+Or you could think: for **each** of the 3 sizes there are 4 milks. That is $3 \cdot 4 = 12$. Done.
+
+Listing works for 12. It does not work for passwords: there are more than 200 billion passwords of 8 lowercase letters. Nobody lists those. We count them with one multiplication (capsule 5).
+
+> [!why] Why software engineers count
+> - **Security:** how many guesses does an attacker need?
+> - **Testing:** how many cases would “test everything” be?
+> - **Capacity:** how many IDs, addresses or table rows can this design hold?
+> - **Speed:** how many steps does this loop take?
+>
+> Each answer is a counting problem.
+
+> [!try] Quick check
+> A form has 2 radio buttons for “plan” and 3 for “billing period”. How many different ways can it be filled in?
+>
+> <details><summary>Answer</summary>$2 \cdot 3 = 6$.</details>
+
+### Capsule 2 · The product rule: “and then”
+
+**Idea.** When you make one choice **and then** another, **multiply**.
+
+> [!definition] Product rule
+> If a task has two steps, with $a$ ways to do the first step and $b$ ways to do the second step (whatever the first choice was), the whole task can be done in $a \cdot b$ ways. More steps: keep multiplying.
+
+**Example 1.** You own 3 T-shirts, 2 pairs of trousers and 2 pairs of shoes. Outfits: $3 \cdot 2 \cdot 2 = 12$.
+
+**Example 2: a CI test matrix.** Your project must work on 3 operating systems, 4 Python versions and 2 databases. A GitHub Actions matrix runs **every combination**:
+
+```yaml
+strategy:
+  matrix:
+    os: [ubuntu, macos, windows]
+    python: ["3.10", "3.11", "3.12", "3.13"]
+    db: [sqlite, postgres]
+```
+
+How many jobs start on every push? $3 \cdot 4 \cdot 2 = 24$. Add one more database and it is 36. The product rule tells you this before the bill does.
+
+**In code** the product rule is **nested loops**:
+
+```python
+count = 0
+for os in ["ubuntu", "macos", "windows"]:       # 3 times
+    for python in ["3.10", "3.11", "3.12", "3.13"]:   # 4 times each
+        count += 1
+# count is 12
+```
+
+> [!try] Quick check
+> A licence plate has 2 letters (26 choices each) and then 3 digits (10 choices each). How many plates?
+>
+> <details><summary>Answer</summary>$26 \cdot 26 \cdot 10 \cdot 10 \cdot 10 = 676{,}000$.</details>
+
+### Capsule 3 · The sum rule: “or”
+
+**Idea.** When you choose **one thing from this group or one from that group**, and the groups share nothing, **add**.
+
+> [!definition] Sum rule
+> If you can choose from $a$ things **or** from $b$ other things, and no thing is in both groups, there are $a + b$ choices.
+
+**Example 1.** A menu has 5 hot drinks and 3 cold drinks. You order **one** drink: $5 + 3 = 8$ choices.
+
+**Example 2.** A PIN may have 4, 5 or 6 digits. A PIN has exactly one length, so the three cases share nothing:
+
+$$
+10^4 + 10^5 + 10^6 = 1{,}110{,}000
+$$
+
+**How to tell the two rules apart.** Say the task aloud.
+
+| You say | Rule | Do |
+|---|---|---|
+| “a size **and** a milk” | product | multiply |
+| “a hot drink **or** a cold drink” | sum | add |
+
+> [!try] Quick check
+> A menu has 5 hot drinks, 3 cold drinks and 4 desserts. (a) You order one drink. (b) You order one drink **and** one dessert. How many ways each?
+>
+> <details><summary>Answer</summary>(a) $5 + 3 = 8$. (b) $8 \cdot 4 = 32$. Sum first, then product.</details>
+
+### Capsule 4 · When the groups overlap: subtract
+
+**Idea.** If some things are in **both** groups, adding counts them **twice**. Subtract them once.
+
+> [!definition] Subtraction rule (inclusion–exclusion for two sets)
+> $$
+> |A \cup B| = |A| + |B| - |A \cap B|
+> $$
+
+You know these symbols from week 8: $A \cup B$ is “in $A$ or in $B$”, and $A \cap B$ is “in both”.
+
+**Example 1.** How many numbers from 1 to 100 can be divided by 2 **or** by 5?
+
+- divisible by 2: 50 numbers
+- divisible by 5: 20 numbers
+- divisible by both (that is, by 10): 10 numbers; we counted these twice
+
+$$
+50 + 20 - 10 = 60
+$$
+
+**Example 2: users.** Your app has 800 users who signed up with e-mail and 500 who added a phone number. 300 users did both. How many users have **at least one** contact method? $800 + 500 - 300 = 1000$. In SQL you would let `COUNT(DISTINCT user_id)` do the subtraction for you; now you know what it does.
+
+> [!warning] The classic bug
+> Adding two counts without asking “can something be in both?”. Always ask.
+
+> [!try] Quick check
+> In a class of 40 students, 25 know Python, 18 know Java and 10 know both. How many know at least one of the two? How many know neither?
+>
+> <details><summary>Answer</summary>$25 + 18 - 10 = 33$ know at least one, so $40 - 33 = 7$ know neither.</details>
+
+### Capsule 5 · Strings: the same choice again and again
+
+**Idea.** A string of length $n$, where every position has $k$ choices, can be written in $k^n$ ways. It is the product rule with the same number every time.
+
+$$
+\underbrace{k \cdot k \cdot k \cdots k}_{n \text{ times}} = k^n
+$$
+
+**Examples.**
+
+| What | Symbols $k$ | Length $n$ | How many |
+|---|:-:|:-:|---|
+| 4-digit PIN | 10 | 4 | $10^4 = 10{,}000$ |
+| one byte | 2 | 8 | $2^8 = 256$ |
+| IPv4 address | 2 | 32 | $2^{32} \approx 4.3$ billion |
+| password, 8 lowercase letters | 26 | 8 | $26^8 \approx 209$ billion |
+
+The IPv4 line explains a piece of internet history: 4.3 billion addresses are fewer than the people on Earth. That is why IPv6 exists.
+
+**Passwords.** Suppose an attacker can test ten billion ($10^{10}$) passwords per second. How long does it take to try **all** of them?
+
+| Password | How many | Time to try all |
+|---|---|---|
+| 8 lowercase letters | $26^8 \approx 2.1 \cdot 10^{11}$ | 21 seconds |
+| 8 letters (upper, lower) and digits | $62^8 \approx 2.2 \cdot 10^{14}$ | 6 hours |
+| 12 of all 94 keyboard symbols | $94^{12} \approx 4.8 \cdot 10^{23}$ | 1.5 million years |
+| 16 lowercase letters | $26^{16} \approx 4.4 \cdot 10^{22}$ | 138,000 years |
+
+Look at the last line. Only lowercase letters, but **longer**, and it beats every 8-character password by far. In $k^n$ the length $n$ is the exponent, so **length matters more than fancy symbols**. That is why modern advice says “use a long passphrase”.
+
+> [!try] Quick check
+> A hex colour like `#1A2B3C` has 6 hex digits (16 choices each). How many colours?
+>
+> <details><summary>Answer</summary>$16^6 = 16{,}777{,}216$, the famous “16.7 million colours”.</details>
+
+### Capsule 6 · Count the opposite
+
+**Idea.** When you see **“at least one”**, count the **opposite** (“none at all”) and subtract it from the total.
+
+$$
+\text{at least one} = \text{all} - \text{none}
+$$
+
+**Example.** Passwords have 6 characters; each is a lowercase letter or a digit (36 symbols). The rule says: **at least one digit**. How many passwords are allowed?
+
+Counting directly is painful: exactly one digit, or exactly two, or … Six cases. The opposite is one case:
+
+- all passwords: $36^6 = 2{,}176{,}782{,}336$
+- passwords with **no** digit (letters only): $26^6 = 308{,}915{,}776$
+
+$$
+36^6 - 26^6 = 1{,}867{,}866{,}560
+$$
+
+> [!note] A small surprise
+> The rule “at least one digit” **removed** 309 million passwords from the space. Every “must contain …” rule makes the space a little smaller. Rules help only because people would otherwise choose weak passwords.
+
+> [!try] Quick check
+> How many 3-digit PINs (000 to 999) contain **at least one** 7?
+>
+> <details><summary>Answer</summary>All: $10^3 = 1000$. No 7 at all: $9^3 = 729$. So $1000 - 729 = 271$.</details>
+
+## Part 2 · Does the order matter?
+
+### Capsule 7 · Arranging everything: $n!$
+
+**Idea.** $n$ different things can be put in a row in $n!$ ways.
+
+Why? Fill the row from left to right. For the first place you have $n$ choices. One thing is used, so $n - 1$ are left for the second place, then $n - 2$, and so on. Product rule:
+
+$$
+n \cdot (n-1) \cdot (n-2) \cdots 2 \cdot 1 = n!
+$$
+
+This is the factorial you wrote recursively last week.
+
+**Example.** Three songs A, B, C in a playlist: $3! = 6$ orders.
+
+ABC, ACB, BAC, BCA, CAB, CBA
+
+**Factorials grow very fast.**
+
+| $n$ | 3 | 5 | 10 | 20 | 52 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| $n!$ | 6 | 120 | 3,628,800 | about $2.4 \cdot 10^{18}$ | about $8 \cdot 10^{67}$ |
+
+A deck of 52 cards has about $8 \cdot 10^{67}$ orders. When you shuffle a deck well, that order has almost certainly never existed before.
+
+> [!industry] Where this bites
+> “Try every order” is an algorithm that works for 8 items and never finishes for 20. Delivery routes, job schedules and the order of test cases are all problems of this kind. When you see $n!$, look for a smarter idea.
+
+> [!try] Quick check
+> Your test suite has 6 tests. In how many different orders can they run?
+>
+> <details><summary>Answer</summary>$6! = 720$. If one test passes only in some orders, you have a hidden dependency between tests.</details>
+
+### Capsule 8 · Arranging some: $P(n, k)$
+
+**Idea.** Pick $k$ things out of $n$ **in order**: start like $n!$, but **stop after $k$ factors**.
+
+> [!definition] Permutations of k out of n
+> $$
+> P(n, k) = \underbrace{n \cdot (n-1) \cdot (n-2) \cdots}_{k \text{ factors}} = \frac{n!}{(n-k)!}
+> $$
+
+**Example 1: a podium.** 8 runners; gold, silver and bronze. Gold: 8 choices. Silver: 7 left. Bronze: 6 left.
+
+$$
+P(8, 3) = 8 \cdot 7 \cdot 6 = 336
+$$
+
+**Example 2: a leaderboard.** A game shows the top 3 of 10 players, in order: $P(10, 3) = 10 \cdot 9 \cdot 8 = 720$ possible leaderboards.
+
+Order matters here: “Ada first, Bora second” and “Bora first, Ada second” are **different** results.
+
+> [!try] Quick check
+> A team of 5 must choose a team lead and a (different) deputy. How many ways?
+>
+> <details><summary>Answer</summary>$P(5, 2) = 5 \cdot 4 = 20$. Lead and deputy are different roles, so order matters.</details>
+
+### Capsule 9 · Choosing a group: $C(n, k)$
+
+**Idea.** When **order does not matter**, count with order first, then **divide by the number of orders of each group**.
+
+**Example.** A team has 5 developers: A, B, C, D, E. Every pull request needs **2 reviewers**. How many different reviewer pairs?
+
+With order: $P(5, 2) = 5 \cdot 4 = 20$. But this list contains both AB and BA, and they are the **same pair**. Every pair appears $2! = 2$ times. So:
+
+$$
+\frac{20}{2} = 10 \text{ pairs}
+$$
+
+AB, AC, AD, AE, BC, BD, BE, CD, CE, DE
+
+> [!definition] Combinations: “n choose k”
+> $$
+> C(n, k) = \binom{n}{k} = \frac{P(n, k)}{k!} = \frac{n!}{k!\,(n-k)!}
+> $$
+> The number of ways to choose $k$ things out of $n$ when order does not matter.
+
+**Example 2: a lottery.** Choose 6 numbers out of 49. Order does not matter.
+
+$$
+\binom{49}{6} = \frac{49 \cdot 48 \cdot 47 \cdot 46 \cdot 45 \cdot 44}{6 \cdot 5 \cdot 4 \cdot 3 \cdot 2 \cdot 1} = 13{,}983{,}816
+$$
+
+One ticket wins with a chance of about 1 in 14 million.
+
+**Example 3: an old friend.** How many pairs can you make from $n$ people?
+
+$$
+\binom{n}{2} = \frac{n(n-1)}{2}
+$$
+
+This is the “links in a team” formula of last week. You found it by unrolling a recurrence; now you get it in one line.
+
+> [!try] Quick check
+> A pizza place has 8 toppings. You choose 3 different ones. How many pizzas?
+>
+> <details><summary>Answer</summary>$\binom{8}{3} = \dfrac{8 \cdot 7 \cdot 6}{3 \cdot 2 \cdot 1} = 56$. The order of toppings does not matter.</details>
+
+### Capsule 10 · Which formula? Two questions
+
+**Idea.** Before you calculate, ask two questions.
+
+1. **Does the order matter?** (Is AB different from BA?)
+2. **Can a thing be used twice?**
+
+| Order matters? | Used twice? | Name | Formula | Example |
+|:-:|:-:|---|:-:|---|
+| yes | yes | strings | $n^k$ | PINs, passwords |
+| yes | no | arrangements | $P(n, k)$ | podium, lead and deputy |
+| no | no | selections | $C(n, k)$ | reviewers, lottery, toppings |
+
+Try it. The same letters and the same $k$ give three different answers. Watch what disappears from the list when you move from one line to the next.
+
+<CountingLab />
+
+With $n = 4$ and $k = 2$: 16 strings; remove AA, BB, CC, DD and 12 arrangements are left; then AB and BA become one, and 6 selections are left.
+
+> [!tip] A test for “does order matter?”
+> Swap two of the chosen things. Is the result **different**? A password with two letters swapped is another password: order matters. A reviewer pair with the names swapped is the same pair: order does not matter.
+
+> [!try] Quick check
+> Which formula? (a) A 4-letter code from 26 letters, letters may repeat. (b) 3 of 12 students go to a conference. (c) 12 students; one gets a gold, one a silver, one a bronze medal.
+>
+> <details><summary>Answer</summary>(a) $26^4 = 456{,}976$. (b) $C(12, 3) = 220$. (c) $P(12, 3) = 1320$.</details>
+
+### Capsule 11 · Pascal's triangle
+
+**Idea.** Write all the numbers $C(n, k)$ in a triangle. Every number is the **sum of the two numbers above it**.
+
+```text
+n = 0:              1
+n = 1:            1   1
+n = 2:          1   2   1
+n = 3:        1   3   3   1
+n = 4:      1   4   6   4   1
+n = 5:    1   5  10  10   5   1
+```
+
+Row $n$ holds $C(n, 0), C(n, 1), \dots, C(n, n)$. For example, row 5 says $C(5, 2) = 10$: our reviewer pairs.
+
+> [!theorem] Pascal's rule
+> $$
+> \binom{n}{k} = \binom{n-1}{k-1} + \binom{n-1}{k}
+> $$
+
+It is a **recurrence**, like the ones of last week: each row is built from the row before.
+
+**Why is it true?** Choose $k$ people out of $n$. Look at one person, say Ada.
+
+- Groups **with** Ada: choose the other $k - 1$ from the remaining $n - 1$ people.
+- Groups **without** Ada: choose all $k$ from the remaining $n - 1$ people.
+
+Every group is of exactly one kind, so by the sum rule we add.
+
+**Two things to notice.**
+
+- The triangle is symmetric: $C(n, k) = C(n, n - k)$. Choosing 2 reviewers out of 5 is the same as choosing the 3 who do **not** review.
+- Each row adds up to $2^n$: row 4 is $1 + 4 + 6 + 4 + 1 = 16 = 2^4$. Why? The row counts the subsets of size 0, 1, 2, … of a set with $n$ elements. Together that is **all** subsets, and in week 8 you saw that there are $2^n$ of them.
+
+> [!try] Quick check
+> Write row 6 of the triangle. What is $C(6, 3)$?
+>
+> <details><summary>Answer</summary>$1,\ 6,\ 15,\ 20,\ 15,\ 6,\ 1$. So $C(6, 3) = 20$. (The row adds up to $64 = 2^6$. ✓)</details>
+
+## Part 3 · The pigeonhole principle
+
+### Capsule 12 · More pigeons than holes
+
+**Idea.** If you put **more things than boxes** into boxes, **some box gets at least two**.
+
+> [!theorem] Pigeonhole principle
+> If $n + 1$ or more things are put into $n$ boxes, then at least one box contains two or more things.
+
+It sounds too simple to be useful. Its power is this: it tells you that something **must** happen, without telling you where, and without any search.
+
+**Example 1.** In a group of 13 people, two were born in the same month. (13 people, 12 months.)
+
+**Example 2.** A drawer has black socks and white socks, mixed. It is dark. How many socks must you take to be sure of a matching pair? **Three.** Two colours are the boxes; the third sock must land in a box that already has one.
+
+**Example 3.** Fırat University has far more than 366 students. So two students share a birthday. We do not know who, but we are **sure**.
+
+**How to use it.** Always name two things:
+
+1. What are the **things** (pigeons)?
+2. What are the **boxes** (holes)?
+
+Then check that there are more things than boxes.
+
+> [!try] Quick check
+> How many people do you need to be sure that two of them have a first name starting with the same letter (26 letters)?
+>
+> <details><summary>Answer</summary>27. The people are the things; the 26 letters are the boxes.</details>
+
+### Capsule 13 · The generalized version: how full is the fullest box?
+
+**Idea.** Put $N$ things into $k$ boxes. Some box gets **at least the average, rounded up**.
+
+> [!theorem] Generalized pigeonhole principle
+> If $N$ things are put into $k$ boxes, at least one box contains at least $\lceil N / k \rceil$ things.
+
+$\lceil\ \rceil$ is the ceiling of week 9: round **up**.
+
+**Why?** Not every box can be below the average. If each box had fewer than $N / k$ things, the total would be less than $N$.
+
+**Example 1.** Among 100 people, at least $\lceil 100 / 12 \rceil = \lceil 8.33 \rceil = 9$ were born in the same month.
+
+**Example 2: a load balancer.** 1,000 requests arrive and are sent to 6 servers, in any way you like. Some server receives at least $\lceil 1000 / 6 \rceil = 167$ requests. No clever algorithm can do better. If one server can only handle 150 requests, you need more servers, and the principle tells you so before you write any code.
+
+**Example 3: turning it around.** How many students do you need to be sure that 3 of them get the same letter grade, if there are 5 grades (A, B, C, D, F)? The worst case is 2 students in every grade: 10 students and still no three. One more forces it: **11**.
+
+> [!tip] The worst-case recipe
+> “How many do I need to be **sure** of $r$ in one box?” Fill every box with $r - 1$, then add one: $k \cdot (r - 1) + 1$.
+
+> [!try] Quick check
+> A database is split into 8 shards and stores 1,000,001 rows. What can you say for sure about the largest shard?
+>
+> <details><summary>Answer</summary>It holds at least $\lceil 1{,}000{,}001 / 8 \rceil = 125{,}001$ rows.</details>
+
+### Capsule 14 · Pigeonholes in software
+
+**Idea.** Whenever software maps a **big** set into a **small** set, two inputs must share an output. This is called a **collision**, and good designs plan for it.
+
+**1. Hash functions must collide.** A hash function turns any file into a fixed-size number. SHA-256 has $2^{256}$ possible outputs: a huge number, but finite. The number of possible files is unlimited. More things than boxes, so two different files with the same SHA-256 hash **must exist**. Nobody has ever found such a pair, and that is exactly what makes SHA-256 useful. For the older functions MD5 and SHA-1, people **did** find collisions, and that is why they are no longer trusted for security.
+
+**2. Hash tables.** A Python `dict` puts keys into a limited number of slots. With more keys than slots, two keys land in the same slot. Every hash table has code for this case; it is not an accident, it is certain.
+
+**3. No compression program can shrink every file.** Suppose a program made **every** file of 1,000 bits shorter. There are $2^{1000}$ files of 1,000 bits, but fewer than $2^{1000}$ shorter files. Two different files would get the same compressed file, and then you could not get both originals back. So ZIP must make some files **larger**. Try to zip a file that is already zipped.
+
+**4. Short links.** A link shortener with 6-character codes from 62 symbols has $62^6 \approx 57$ billion codes. That sounds endless, but it is a number: after that many links, codes must repeat. Long before that, the birthday effect of the next capsule appears.
+
+> [!try] Quick check
+> A hash function gives a 16-bit output. How many different files do you need to be **sure** that two have the same hash?
+>
+> <details><summary>Answer</summary>$2^{16} + 1 = 65{,}537$. (To make it <em>likely</em>, you need far fewer. See the next capsule.)</details>
+
+### Capsule 15 · The birthday paradox
+
+**Idea.** A collision becomes **certain** only with more things than boxes. But it becomes **likely** much, much earlier.
+
+**The question.** How many people must be in a room so that two of them **probably** (more than 50%) share a birthday? The pigeonhole principle says 366 for certainty. Most people guess about 180 for “probably”. The answer is **23**.
+
+**One word first.** When all outcomes are equally likely, the **probability** of something is
+
+$$
+\frac{\text{number of outcomes where it happens}}{\text{number of all outcomes}}
+$$
+
+So probability is two counting problems and one division.
+
+**Count the opposite (capsule 6).** “At least two share a birthday” is hard. The opposite, “all birthdays are different”, is easy.
+
+- All ways for 23 people to have birthdays: a string of length 23 over 365 days, $365^{23}$.
+- Ways with all birthdays **different**: an arrangement, $P(365, 23) = 365 \cdot 364 \cdots 343$.
+
+$$
+P(\text{all different}) = \frac{365}{365} \cdot \frac{364}{365} \cdot \frac{363}{365} \cdots \frac{343}{365} \approx 0.493
+$$
+
+So the probability of a shared birthday is $1 - 0.493 = 0.507$: just over one half.
+
+| People | 10 | 20 | **23** | 30 | 40 | 50 | 70 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Chance of a shared birthday | 12% | 41% | **51%** | 71% | 89% | 97% | 99.9% |
+
+**Why so few?** Because what matters is **pairs**, not people. 23 people make $C(23, 2) = 253$ pairs, and each pair is a chance for a match. You are not asking “does someone share **my** birthday?”; you are asking “does **any** pair match?”.
+
+> [!industry] Hash collisions come early
+> Replace “days” with “possible hash values” and “people” with “files”. With $N$ possible values, a collision becomes likely after only about $\sqrt{N}$ items, not $N$.
+>
+> - **Git** shows short commit IDs of 7 hex characters: $16^7 \approx 268$ million values. A collision between two objects becomes likely at about 19,000 objects, not 268 million. That is why big projects such as the Linux kernel use 12 characters.
+> - **UUIDs** (version 4) have 122 random bits. You would need about $2.7 \cdot 10^{18}$ of them for a 50% chance of one collision. That is why you can create IDs on many machines without asking a central server.
+> - **Security:** a hash with $b$ bits gives only about $b / 2$ bits of protection against collisions. This is why 128-bit hashes are considered too short and 256 bits is the standard.
+
+> [!try] Quick check
+> A hash function has $1{,}000{,}000$ possible outputs. About how many items until a collision is likely?
+>
+> <details><summary>Answer</summary>About $\sqrt{1{,}000{,}000} = 1000$ (more exactly, about 1,180). Not one million.</details>
+
+## Summary on one page
+
+**Four small rules**
+
+| You see | Rule | Do |
+|---|---|---|
+| “and then” | product rule | multiply |
+| “or”, nothing shared | sum rule | add |
+| “or”, with overlap | subtraction rule | $\lvert A \rvert + \lvert B \rvert - \lvert A \cap B \rvert$ |
+| “at least one” | count the opposite | all $-$ none |
+
+**Order or no order**
+
+| Question | Formula | Example |
+|---|:-:|---|
+| strings of length $n$ over $k$ symbols | $k^n$ | passwords |
+| all orders of $n$ things | $n!$ | playlist |
+| $k$ of $n$, order matters | $P(n, k) = n (n-1) \cdots$ ($k$ factors) | podium |
+| $k$ of $n$, order does not matter | $C(n, k) = P(n, k) / k!$ | reviewers |
+
+**Pigeonhole.** $N$ things in $k$ boxes: some box has at least $\lceil N / k \rceil$. More things than boxes means a collision is **certain**.
+
+**Birthday paradox.** With $N$ boxes, a collision is **likely** after about $\sqrt{N}$ things. For birthdays: 23 people.
+
+## Practice
+
+> [!try] Exercises
+> 1. A laptop comes in 3 screen sizes, 4 memory sizes and 2 colours. How many models?
+> 2. A library has 12 novels and 7 comics. (a) You borrow one item. (b) You borrow one novel and one comic. How many ways each?
+> 3. How many numbers from 1 to 60 are divisible by 3 or by 4?
+> 4. A password has exactly 5 characters, each a lowercase letter. How many passwords? How many contain **at least one** `z`?
+> 5. In how many orders can 5 people stand in a queue?
+> 6. 10 teams play in a tournament. How many possible results are there for first, second and third place?
+> 7. 10 teams; every team plays every other team once. How many matches?
+> 8. Write row 7 of Pascal's triangle and check that it adds up to $2^7$.
+> 9. How many people do you need to be sure that 4 of them were born on the same day of the week?
+> 10. A CI matrix has 3 operating systems, 5 language versions and 2 databases. The team wants to add a fourth dimension with 3 browsers. How many jobs before and after?
+> 11. A system gives each session a random ID between 1 and 10,000. About how many sessions until two probably get the same ID?
+> 12. 50 files are stored on 7 disks. What is the smallest possible size of the fullest disk, in files?
+
+<details>
+<summary>Answers</summary>
+
+1. $3 \cdot 4 \cdot 2 = 24$.
+2. (a) $12 + 7 = 19$. (b) $12 \cdot 7 = 84$.
+3. By 3: 20. By 4: 15. By both (by 12): 5. So $20 + 15 - 5 = 30$.
+4. $26^5 = 11{,}881{,}376$. No `z`: $25^5 = 9{,}765{,}625$. At least one: $11{,}881{,}376 - 9{,}765{,}625 = 2{,}115{,}751$.
+5. $5! = 120$.
+6. $P(10, 3) = 10 \cdot 9 \cdot 8 = 720$.
+7. $C(10, 2) = \dfrac{10 \cdot 9}{2} = 45$.
+8. $1,\ 7,\ 21,\ 35,\ 35,\ 21,\ 7,\ 1$; the sum is $128 = 2^7$.
+9. Worst case: 3 on each of the 7 days, 21 people. One more: 22.
+10. Before: $3 \cdot 5 \cdot 2 = 30$. After: $30 \cdot 3 = 90$.
+11. About $\sqrt{10{,}000} = 100$ (more exactly, about 118).
+12. $\lceil 50 / 7 \rceil = 8$.
+</details>
+
+## Before the lab
+
+In [Lab 11](/labs/lab-11) you write this week in Python: the size of a CI matrix, password spaces, $P(n, k)$ and $C(n, k)$ with your own hands, Pascal's triangle, a collision finder for any hash function, and the exact birthday numbers, including the 23.
