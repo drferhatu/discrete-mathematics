@@ -1,0 +1,269 @@
+---
+lab: 12
+week: 13
+title: "Graphs from Scratch"
+description: "Build an adjacency list from an edge list, count edges with the handshake theorem, produce the adjacency matrix, build complete graphs and cycles, check a bipartite split, compare invariants, and write your own “People you may know”."
+assignment: lab12
+mode: classroom50
+status: open
+duration: "70 min"
+points: 100
+files: ["graphs.py"]
+topics: ["adjacency list", "degree", "handshake theorem", "adjacency matrix", "bipartite", "isomorphism invariants", "friend suggestions"]
+---
+
+## Goal
+
+You will write the [week 13 notes](/weeks/week-13) in Python: eleven small functions in four parts. Most of them are one to four lines. Each one matches a capsule, and each step below tells you which.
+
+| Part | You write | Capsules |
+|---|---|:-:|
+| A | `build_graph`, `degrees`, `edge_count`, `odd_vertices` | 4, 5, 9 |
+| B | `edge_list`, `to_matrix` | 8, 10 |
+| C | `complete_graph`, `cycle_graph`, `is_valid_split` | 6, 7 |
+| D | `same_invariants`, `suggest_friends` | 13, 14 |
+
+Everything happens in one file, `graphs.py`. Work from top to bottom and run `python check.py` after each function.
+
+**How a graph looks in this lab.** A graph is an adjacency list (capsule 9): a dictionary from each vertex to the **set** of its neighbours.
+
+```python
+{"Ada": {"Bora", "Cem"}, "Bora": {"Ada"}, "Cem": {"Ada"}, "Firat": set()}
+```
+
+Two things to remember about sets: an empty set is written `set()` (not `{}`, which is an empty dictionary), and you add to a set with `.add(x)`.
+
+## Steps
+
+<Step n={1} title="Accept Lab 12 and open it" time="3 min" id="accept">
+
+Click the orange **Accept lab lab12** button at the top of this page and then **Accept assignment**. When the checklist finishes, click **Open repository**. Then open it with the green **Code** button → **Codespaces** → **Create codespace on main**.
+
+You may also work on your own computer or in the browser; see [Other ways to work and submit](#other-ways-to-work-and-submit).
+
+Run the checks once. None of them pass yet.
+
+<Terminal cmd="python check.py" out={`:| build_graph makes the adjacency list, in both directions
+    not implemented yet (still raises NotImplementedError)
+...
+0/15 checks passed`} />
+
+</Step>
+
+<Step n={2} title="Part A: from an edge list to an adjacency list" time="8 min" id="build">
+
+**`build_graph(vertices, edges)`** gets a list of vertices and a list of edges (pairs) and returns the adjacency list.
+
+```python
+build_graph(["A", "B", "C"], [("A", "B")])
+# {"A": {"B"}, "B": {"A"}, "C": set()}
+```
+
+**Hint.** Two steps:
+
+```python
+graph = {v: set() for v in vertices}     # every vertex starts with no neighbours
+for u, v in edges:
+    # add v to the neighbours of u, AND u to the neighbours of v
+return graph
+```
+
+The edge is undirected, so it must appear on **both** sides. Forgetting the second `add` is the most common mistake in this lab. Vertex `"C"` has no edge, but it keeps its empty set.
+
+</Step>
+
+<Step n={3} title="Part A: degrees and the handshake theorem" time="10 min" id="degrees">
+
+Three short functions.
+
+**`degrees(graph)`** returns a dictionary from each vertex to its degree. The degree is the size of the neighbour set: `len(graph[v])`.
+
+```python
+degrees({"A": {"B", "C"}, "B": {"A"}, "C": {"A"}, "D": set()})   # {"A": 2, "B": 1, "C": 1, "D": 0}
+```
+
+**`edge_count(graph)`** returns the number of edges. Use the handshake theorem (capsule 5): add up all the degrees and halve. Use `// 2` so that the answer is a whole number.
+
+```python
+edge_count({"A": {"B", "C"}, "B": {"A"}, "C": {"A"}, "D": set()})   # 2
+```
+
+**`odd_vertices(graph)`** returns the vertices of odd degree as a sorted list.
+
+```python
+odd_vertices({"A": {"B", "C"}, "B": {"A"}, "C": {"A"}, "D": set()})   # ["B", "C"]
+```
+
+**Hint.** `sorted(...)` of the vertices `v` with `len(graph[v]) % 2 == 1`. The checks also count them on random graphs: the number is always even, as capsule 5 promised.
+
+</Step>
+
+<Step n={4} title="Part B: back to an edge list" time="7 min" id="edge-list">
+
+**`edge_list(graph)`** goes the other way: from the adjacency list to a sorted list of edges.
+
+```python
+edge_list({"A": {"B", "C"}, "B": {"A"}, "C": {"A"}})   # [("A", "B"), ("A", "C")]
+```
+
+The trap: in the adjacency list every edge appears **twice** (B is in A's set and A is in B's set). You want it **once**.
+
+**Hint.** Loop over every vertex `u` and every neighbour `v` in `graph[u]`, and keep the pair `(u, v)` only `if u < v`. Then each edge is kept from its smaller end only. Finish with `sorted(...)`.
+
+</Step>
+
+<Step n={5} title="Part B: the adjacency matrix" time="8 min" id="matrix">
+
+**`to_matrix(graph, order)`** returns the adjacency matrix as a list of rows (capsule 10). `order` is the list of vertices that names the rows and the columns.
+
+```python
+to_matrix({"A": {"B"}, "B": {"A"}, "C": set()}, ["A", "B", "C"])
+# [[0, 1, 0],
+#  [1, 0, 0],
+#  [0, 0, 0]]
+```
+
+**Hint.** One row, for the vertex `u`:
+
+```python
+[1 if v in graph[u] else 0 for v in order]
+```
+
+Make one such row for every `u` in `order`. Use `order` for both loops, not `graph`: one check passes the vertices in another order.
+
+The checks test what capsule 10 says: the matrix is symmetric, the diagonal is 0, and every row adds up to the degree of its vertex.
+
+</Step>
+
+<Step n={6} title="Part C: complete graphs and cycles" time="10 min" id="shapes">
+
+Here the vertices are the numbers `0, 1, …, n − 1`.
+
+**`complete_graph(n)`** returns $K_n$: every vertex is a neighbour of every **other** vertex.
+
+```python
+complete_graph(3)   # {0: {1, 2}, 1: {0, 2}, 2: {0, 1}}
+```
+
+**Hint.** The neighbours of `u` are all `v` in `range(n)` with `v != u`. A vertex is not its own neighbour.
+
+**`cycle_graph(n)`** returns $C_n$ for $n \ge 3$: a ring. Vertex `i` is joined to the next vertex and to the one before; the last vertex is joined back to 0.
+
+```python
+cycle_graph(4)   # {0: {1, 3}, 1: {0, 2}, 2: {1, 3}, 3: {0, 2}}
+```
+
+**Hint.** The two neighbours of `i` are `(i + 1) % n` and `(i - 1) % n`. The `% n` closes the ring: for `n = 4`, the vertex after 3 is `4 % 4 = 0`, and the vertex before 0 is `-1 % 4 = 3`.
+
+</Step>
+
+<Step n={7} title="Part C: is this a correct two-sided split?" time="7 min" id="split">
+
+**`is_valid_split(graph, left)`**: `left` is a set of vertices, and all other vertices are on the right side. Return `True` if **every edge goes between the two sides** (capsule 7), and `False` if some edge stays inside one side.
+
+```python
+square = {0: {1, 3}, 1: {0, 2}, 2: {1, 3}, 3: {0, 2}}
+is_valid_split(square, {0, 2})   # True
+is_valid_split(square, {0, 1})   # False: 0 and 1 are neighbours, both on the left
+```
+
+**Hint.** For every vertex `u` and every neighbour `v`:
+
+```python
+if (u in left) == (v in left):    # both on the left, or both on the right
+    return False
+```
+
+If the loops finish without finding such an edge, return `True`. Do not forget the right side: two right vertices that are neighbours also break the split.
+
+</Step>
+
+<Step n={8} title="Part D: could these two be the same graph?" time="6 min" id="invariants">
+
+**`same_invariants(g, h)`** is the quick test of capsule 13. Return `True` if the two graphs have
+
+1. the same number of vertices: `len(g) == len(h)`;
+2. the same number of edges: use your `edge_count`;
+3. the same degree sequence: `sorted(degrees(g).values()) == sorted(degrees(h).values())`.
+
+```python
+same_invariants(cycle_graph(4), complete_graph(4))   # False: 4 edges against 6
+```
+
+Join the three conditions with `and`. Remember what the answer means: `False` is “certainly not isomorphic”; `True` is only “maybe”. One check gives you the cycle $C_6$ and two triangles: your function must say `True`, although they are different graphs.
+
+</Step>
+
+<Step n={9} title="Part D: People you may know" time="10 min" id="suggest">
+
+**`suggest_friends(graph, person)`** returns the list of people to suggest to `person` (capsule 14): everyone who
+
+- is not `person`,
+- is not already a friend of `person`, and
+- has **at least one mutual friend** with `person`.
+
+The person with the most mutual friends comes first; ties are in alphabetical order.
+
+```python
+net = build_graph(["Ada", "Bora", "Cem", "Derya", "Ece"],
+                  [("Ada", "Bora"), ("Ada", "Cem"), ("Bora", "Derya"), ("Cem", "Derya"), ("Cem", "Ece")])
+suggest_friends(net, "Ada")   # ["Derya", "Ece"]    Derya: 2 mutual friends, Ece: 1
+```
+
+**Hint.** The mutual friends of `person` and `x` are a set intersection: `graph[person] & graph[x]`.
+
+```python
+friends = graph[person]
+candidates = []
+for x in graph:
+    # skip x if x is person, or if x is in friends
+    # keep x if  friends & graph[x]  is not empty
+return sorted(candidates, key=lambda x: (-len(friends & graph[x]), x))
+```
+
+The last line sorts by two things: first by the number of mutual friends (the minus sign puts the largest first), then by name.
+
+Now run `python graphs.py` to see your whole small network.
+
+</Step>
+
+<Step n={10} title="Submit" time="1 min" id="submit">
+
+When `python check.py` reports `15/15 checks passed`, or when you have done as much as you can, push your work. **Every push is graded out of 100.**
+
+<Terminal lines={['git add -A', 'git commit -m "Lab 12"', 'git push']} />
+
+About two minutes later your score appears under **Releases** on your repository page. Your last push before **Friday 23:59** is the one that counts.
+
+</Step>
+
+## Other ways to work and submit
+
+You do not have to use Codespaces or a terminal.
+
+**Work anywhere:** on your own computer (download the repository with **Code → Download ZIP**, then run `pip install pytest` and `python check.py`), on [cs50.dev](https://cs50.dev), in Google Colab, or in [github.dev](https://github.dev) by pressing <span class="kbd">.</span> on your repository page.
+
+**Submit from the browser:** open `graphs.py` in your repository on github.com, click the pencil icon ✎, select everything and paste your **whole** file, then click **Commit changes**. Alternatively, use **Add file → Upload files** and drag your `graphs.py` in. Keep the file name exactly `graphs.py`. Every commit is graded in the same way as a push.
+
+## If you want more (optional, not graded)
+
+1. Write `star_graph(n)`: vertex 0 is the hub and is joined to `1, …, n − 1`. Check it with `is_valid_split(star_graph(6), {0})`.
+2. Write `from_matrix(matrix, order)`, the opposite of `to_matrix`. Check that `from_matrix(to_matrix(g, order), order) == g`.
+3. Install `networkx` (`pip install networkx`), build the same small network with `nx.Graph(edges)`, and compare `dict(G.degree())` with your `degrees`. This is the library that data scientists use for real networks.
+
+## Troubleshooting
+
+> [!note] `build_graph` gives `{"A": {"B"}, "B": set(), …}`
+> The edge was added on one side only. Add `v` to `graph[u]` **and** `u` to `graph[v]`.
+
+> [!note] `AttributeError: 'dict' object has no attribute 'add'`
+> You wrote `{}` for an empty set. An empty set is `set()`.
+
+> [!note] `edge_list` has every edge twice
+> Keep `(u, v)` only when `u < v`.
+
+> [!note] `cycle_graph` contains the vertex `-1`
+> Use `(i - 1) % n`, not `i - 1`.
+
+> [!note] `suggest_friends` suggests the person themselves
+> Ada has mutual friends with Ada. Skip `x == person`.

@@ -41,3 +41,7 @@ private/
 
 # class lists and attendance (personal data): never published
 YOKLAMA/
+
+# local working notes for the instructor and Claude: never published
+/CLAUDE.md
+/GUNLUK.md

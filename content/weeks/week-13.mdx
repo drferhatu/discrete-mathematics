@@ -1,0 +1,593 @@
+---
+week: 13
+title: "Graphs: Models, Terminology and Representations"
+description: "Fifteen short capsules: what a graph is (dots and lines), the words you need (vertex, edge, neighbour, degree), the handshake theorem, four famous shapes, bipartite graphs, three ways to store a graph in a program, and when two graphs are really the same."
+module: m6
+status: ready
+reading: "Rosen 10.1–10.3"
+lab: lab-12
+objectives:
+  - "Describe a real situation as a graph: say what the vertices are and what the edges are."
+  - "Tell undirected, directed and weighted graphs apart."
+  - "Find neighbours and degrees, and use the handshake theorem."
+  - "Recognise complete graphs, cycles, paths, stars and bipartite graphs."
+  - "Write a graph as an edge list, an adjacency list and an adjacency matrix, and choose between them."
+  - "Explain what it means for two graphs to be isomorphic, and rule it out with invariants."
+wow:
+  title: "Google Maps, LinkedIn and pip all see the world as dots and lines."
+  text: "Cities and roads, people and connections, packages and dependencies: one idea, G = (V, E), behind dozens of billion-dollar products. This week you learn the vocabulary; in the lab you build a small social network and write its “People you may know”."
+industry:
+  - {"t": "Social networks", "d": "People are vertices, friendships are edges. “People you may know” is a question about friends of friends."}
+  - {"t": "Maps and navigation", "d": "Junctions are vertices, roads are weighted edges. Route planning runs on graphs with millions of vertices."}
+  - {"t": "Package managers", "d": "pip and npm read a directed graph: an arrow from each package to the packages it needs."}
+  - {"t": "Databases", "d": "A table friendships(user_a, user_b) is an edge list. Graph databases such as Neo4j store adjacency lists."}
+slides: []
+resources:
+  - {"title": "Discrete Mathematics: An Open Introduction (Oscar Levin)", "url": "https://discrete.openmathbooks.org/", "note": "Chapter 4, graph theory"}
+  - {"title": "Mathematics for Computer Science (Lehman, Leighton, Meyer)", "url": "https://courses.csail.mit.edu/6.042/spring18/mcs.pdf", "note": "Chapters 11–12, graphs"}
+  - {"title": "Graph Online", "url": "https://graphonline.top/en/", "note": "draw and explore graphs"}
+tags: ["graph", "vertex", "edge", "neighbour", "degree", "handshake theorem", "directed graph", "weighted graph", "complete graph", "cycle", "star", "bipartite", "edge list", "adjacency list", "adjacency matrix", "isomorphism", "invariant"]
+---
+
+import Graphs from '@/components/Graphs.astro';
+import GraphLab from '@/components/GraphLab.astro';
+
+## This week in one picture
+
+A **graph** is a drawing of **dots** and **lines between the dots**. That is all. The dots are things; a line says “these two are connected”.
+
+It sounds like a toy. But friends, roads, web pages, software packages and computer networks are all “things with connections”, so the same small idea describes all of them.
+
+| Part | Question | Capsules |
+|---|---|:-:|
+| 1 | What is a graph, and which words do I need? | 1–5 |
+| 2 | Which shapes have names? | 6–7 |
+| 3 | How do I put a graph into a program? | 8–11 |
+| 4 | When are two graphs the same, and what can I do with a graph? | 12–15 |
+
+> [!warning] Not that kind of graph
+> In school, a “graph” was a curve like $y = x^2$. This week the word means something else: dots and lines. There are no axes.
+
+## Part 1 · What is a graph?
+
+### Capsule 1 · Dots and lines
+
+**Idea.** A graph has two parts: a set of **vertices** (the dots) and a set of **edges** (the lines). Each edge joins two vertices.
+
+> [!definition] Graph
+> A **graph** $G = (V, E)$ is a set $V$ of **vertices** and a set $E$ of **edges**. Each edge is a pair of vertices.
+>
+> One **vertex**, two **vertices**. Other books say **node** for vertex and **link** for edge. They mean the same.
+
+**Example.** Six students: Ada, Bora, Cem, Derya, Ece and Fırat. We write only their first letters. Who is friends with whom?
+
+- Ada, Bora and Cem are all friends with each other.
+- Cem is friends with Derya.
+- Derya is friends with Ece.
+- Fırat is new and has no friends in the class yet.
+
+<Graphs items={[
+  { title: 'Six students and their friendships', nodes: ['A','B','C','D','E','F'], edges: [[0,1],[0,2],[1,2],[2,3],[3,4]] },
+]} />
+
+As sets:
+
+$$
+V = \{A, B, C, D, E, F\} \qquad E = \{AB,\ AC,\ BC,\ CD,\ DE\}
+$$
+
+So this graph has 6 vertices and 5 edges.
+
+**Three things to notice.**
+
+- **Only the connections matter.** You can move the dots anywhere and bend the lines. It is still the same graph.
+- An edge has no direction here: $AB$ and $BA$ are the same edge. Friendship goes both ways.
+- A vertex may have no edges at all, like $F$. It is still part of the graph.
+
+> [!try] Quick check
+> A graph has $V = \{1, 2, 3, 4\}$ and $E = \{12,\ 23,\ 34,\ 41\}$. Draw it. Which shape do you get?
+>
+> <details><summary>Answer</summary>A square: four dots joined in a ring.</details>
+
+### Capsule 2 · Graphs are everywhere
+
+**Idea.** To use a graph, answer two questions: **what are the vertices?** and **what does an edge mean?**
+
+| Situation | Vertices | An edge means |
+|---|---|---|
+| Facebook, LinkedIn | people | “are friends / are connected” |
+| Google Maps | junctions | a road between them |
+| The web | pages | “links to” |
+| A computer network | devices | a cable or a Wi-Fi link |
+| `pip`, `npm` | packages | “needs” |
+| Git history | commits | “comes after” |
+| Microservices | services | “calls” |
+| An exam timetable | courses | “share a student” |
+
+Every line of this table is a product or a tool that you use. The people who build them think in vertices and edges all day.
+
+> [!why] Why one idea for so many things?
+> Because a method that works on **a graph** works on **all** of these. The method that finds the shortest road route also finds the fewest handshakes between two people on LinkedIn. You learn it once.
+
+> [!try] Quick check
+> You want to model which students are in which WhatsApp groups together. What are the vertices? What does an edge mean?
+>
+> <details><summary>Answer</summary>One good answer: vertices are students; an edge means “these two are together in at least one group”.</details>
+
+### Capsule 3 · Three kinds of edges
+
+**Idea.** An edge can be a plain line, an **arrow**, or a line with a **number** on it. Choose the kind that fits your situation.
+
+<Graphs items={[
+  { title: 'Undirected', nodes: ['A','B','C'], edges: [[0,1],[0,2]], note: 'Friendship: it goes both ways.' },
+  { title: 'Directed', nodes: ['A','B','C'], edges: [[0,1],[2,0],[1,2]], directed: true, note: 'Follows: A follows B. B does not follow A.' },
+  { title: 'Weighted', nodes: ['E','M','D'], edges: [[0,1],[0,2],[1,2]], labels: ['100','150','250'], note: 'Roads between Elazığ, Malatya and Diyarbakır, in km (about).' },
+]} />
+
+- **Undirected graph:** an edge is a two-way connection. Facebook friendship, a network cable.
+- **Directed graph:** every edge is an arrow from one vertex to another. Instagram “follows”, a web link, “package A needs package B”.
+- **Weighted graph:** every edge has a number: a distance, a price, a time.
+
+> [!note] Simple graphs
+> A **simple graph** is undirected, has **at most one** edge between two vertices, and has **no loop** (no edge from a vertex to itself). Unless we say something else, “graph” means simple graph this week.
+
+You have seen directed graphs before. In week 9 you drew a **relation** as dots and arrows. A relation on a set **is** a directed graph.
+
+> [!try] Quick check
+> Undirected, directed or weighted? (a) Flights between airports, with ticket prices. (b) “Has sent an e-mail to”. (c) “Sits next to” in a classroom.
+>
+> <details><summary>Answer</summary>(a) Weighted. (b) Directed: I may write to you and get no answer. (c) Undirected.</details>
+
+### Capsule 4 · Neighbours and degree
+
+**Idea.** The **neighbours** of a vertex are the vertices joined to it. Its **degree** is **how many** neighbours it has.
+
+> [!definition] Adjacent, neighbour, degree
+> - Two vertices are **adjacent** if an edge joins them. They are then **neighbours**.
+> - The **degree** of a vertex $v$, written $\deg(v)$, is the number of edges at $v$.
+
+**Example.** In the friendship graph of capsule 1:
+
+| Vertex | A | B | C | D | E | F |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Neighbours | B, C | A, C | A, B, D | C, E | D | none |
+| Degree | 2 | 2 | 3 | 2 | 1 | 0 |
+
+In a social network, the degree is your **number of friends**. Cem is the best connected student here.
+
+**In a directed graph** every vertex has two degrees:
+
+- **in-degree:** the number of arrows coming **in**;
+- **out-degree:** the number of arrows going **out**.
+
+On Instagram, your in-degree is your number of **followers** and your out-degree is the number of accounts **you follow**.
+
+> [!industry] In-degree made Google
+> On the web, an arrow into a page is a link from another page. The first big idea of Google's search was: a page with many incoming links, from pages that are important themselves, is probably important. That is a statement about in-degrees.
+
+> [!try] Quick check
+> In the square of capsule 1's quick check ($E = \{12, 23, 34, 41\}$), what is the degree of each vertex?
+>
+> <details><summary>Answer</summary>Every vertex has degree 2.</details>
+
+### Capsule 5 · The handshake theorem
+
+**Idea.** Add up all the degrees. You always get **twice the number of edges**.
+
+> [!theorem] Handshake theorem
+> In every undirected graph with $m$ edges:
+> $$
+> \sum_{v \in V} \deg(v) = 2m
+> $$
+
+**Why?** Every edge has **two ends**. When you add up the degrees, each edge is counted once at each end, so twice. Think of handshakes: one handshake, two hands.
+
+**Check it** on the friendship graph: $2 + 2 + 3 + 2 + 1 + 0 = 10 = 2 \cdot 5$. ✓
+
+**What is it good for?**
+
+**1. Counting edges without looking at them.** A network has 10 computers, and each one is connected to 4 others. How many cables? The sum of the degrees is $10 \cdot 4 = 40$, so there are $40 / 2 = 20$ cables.
+
+**2. Showing that something is impossible.** Can 5 people each shake hands with exactly 3 of the others? The sum of the degrees would be $5 \cdot 3 = 15$. But the sum must be even. So: **no**, and you did not have to try a single arrangement.
+
+> [!note] A consequence
+> The number of vertices with an **odd** degree is always **even**. (If it were odd, the sum of all degrees would be odd.)
+
+Try it. Click two vertices to add or remove an edge, or choose a ready-made graph. Watch the sum of the degrees, and try to make exactly one vertex odd. You will not succeed.
+
+<GraphLab />
+
+> [!try] Quick check
+> A graph has 12 edges, and every vertex has degree 3. How many vertices does it have?
+>
+> <details><summary>Answer</summary>The sum of the degrees is $2 \cdot 12 = 24$. With degree 3 each: $24 / 3 = 8$ vertices.</details>
+
+## Part 2 · Shapes with names
+
+### Capsule 6 · Four famous shapes
+
+**Idea.** Some graphs appear so often that they have names.
+
+<Graphs items={[
+  { title: 'Complete graph K5', nodes: ['1','2','3','4','5'], edges: [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]], note: 'Everybody is joined to everybody.' },
+  { title: 'Cycle C5', nodes: ['1','2','3','4','5'], edges: [[0,1],[1,2],[2,3],[3,4],[4,0]], note: 'A ring.' },
+  { title: 'Path', nodes: ['1','2','3','4'], edges: [[0,1],[1,2],[2,3]], pos: [[0,50],[33,50],[67,50],[100,50]], note: 'A line.' },
+  { title: 'Star', nodes: ['H','1','2','3','4','5'], edges: [[0,1],[0,2],[0,3],[0,4],[0,5]], pos: [[50,50],[50,0],[98,35],[80,92],[20,92],[2,35]], note: 'One hub in the middle.' },
+]} />
+
+| Name | What it is | Vertices | Edges | Degrees |
+|---|---|:-:|:-:|---|
+| **Complete graph** $K_n$ | every two vertices are joined | $n$ | $\dfrac{n(n-1)}{2}$ | all $n - 1$ |
+| **Cycle** $C_n$ | a ring | $n$ | $n$ | all 2 |
+| **Path** | a line | $n$ | $n - 1$ | 2 inside, 1 at the two ends |
+| **Star** | a hub joined to all others | $n$ | $n - 1$ | hub $n - 1$, others 1 |
+
+**Why $\dfrac{n(n-1)}{2}$ edges in $K_n$?** An edge is a choice of 2 vertices out of $n$: that is $C(n, 2)$, from last week. Or use the handshake theorem: $n$ vertices of degree $n - 1$ give the sum $n(n-1)$, and half of it is the number of edges. Two weeks ago you met the same number as “links in a team”.
+
+> [!industry] Network topologies
+> Network engineers use exactly these shapes.
+> - **Star:** your home Wi-Fi. Every device talks to the router. Cheap ($n - 1$ links), but if the hub fails, everything fails.
+> - **Ring (cycle):** every device has two neighbours. If one link breaks, traffic can go round the other way.
+> - **Full mesh (complete graph):** every device is linked to every other. Very robust and very expensive: 10 sites need 45 links, 100 sites need 4,950.
+
+> [!try] Quick check
+> How many edges do $K_6$ and $C_6$ have?
+>
+> <details><summary>Answer</summary>$K_6$: $\dfrac{6 \cdot 5}{2} = 15$. $C_6$: 6. (Check both with the buttons in the graph lab above.)</details>
+
+### Capsule 7 · Bipartite graphs: two sides
+
+**Idea.** A graph is **bipartite** if you can split its vertices into **two sides** so that **every edge goes from one side to the other**. No edge stays inside a side.
+
+> [!definition] Bipartite graph
+> A graph is **bipartite** if $V$ can be split into two sets $L$ and $R$ such that every edge joins a vertex of $L$ to a vertex of $R$.
+
+<Graphs items={[
+  { title: 'Users and films', nodes: ['Ali','Eda','Can','F1','F2','F3'], edges: [[0,3],[0,4],[1,3],[2,4],[2,5]], pos: [[10,5],[10,50],[10,95],[90,5],[90,50],[90,95]], hl: [3,4,5], ok: true, note: 'Bipartite: every edge joins a user to a film.' },
+  { title: 'A square (C4)', nodes: ['1','2','3','4'], edges: [[0,1],[1,2],[2,3],[3,0]], hl: [1,3], ok: true, note: 'Bipartite: sides 1, 3 and 2, 4.' },
+  { title: 'A triangle', nodes: ['1','2','3'], edges: [[0,1],[1,2],[2,0]], ok: false, note: 'Not bipartite: put 1 left and 2 right. Where does 3 go?' },
+]} />
+
+**Where do they come from?** From situations with **two kinds of things**:
+
+| Left side | Right side | An edge means |
+|---|---|---|
+| users | films | “has watched” |
+| students | courses | “is enrolled in” |
+| drivers | passengers | “could pick up” |
+| workers | tasks | “can do” |
+
+Netflix recommendations, course registration and ride matching all start from a bipartite graph.
+
+**How to test it: two colours.** Try to colour every vertex red or blue so that every edge has one red end and one blue end. If you succeed, the two colours are the two sides.
+
+**What stops it?** A cycle of **odd** length. Go round a triangle: red, blue, and the third vertex is a neighbour of both. A cycle with an even number of vertices is fine: red, blue, red, blue, … closes correctly.
+
+> [!try] Quick check
+> Is $C_6$ bipartite? Is $C_5$? Is a star?
+>
+> <details><summary>Answer</summary>$C_6$: yes (alternate the colours). $C_5$: no, an odd cycle. A star: yes, the hub on one side and all the others on the other side.</details>
+
+## Part 3 · A graph inside a program
+
+A drawing is good for people. A program needs the graph as **data**. There are three common ways. We use the friendship graph of capsule 1 for all three.
+
+### Capsule 8 · The edge list
+
+**Idea.** Just **write down the edges**, one after another.
+
+```python
+edges = [("A", "B"), ("A", "C"), ("B", "C"), ("C", "D"), ("D", "E")]
+```
+
+This is the simplest form, and it is how graphs are usually **stored in files and databases**:
+
+```sql
+CREATE TABLE friendships (user_a TEXT, user_b TEXT);   -- one row = one edge
+```
+
+A CSV file with two columns is also an edge list.
+
+**The weak point.** To answer “who are the friends of C?” you must read **the whole list**. For a billion edges that is slow.
+
+> [!warning] A vertex without edges disappears
+> Fırat (F) is not in the edge list at all. If lonely vertices matter, keep a separate list of vertices.
+
+> [!try] Quick check
+> Write the edge list of the cycle $C_4$ with vertices 1, 2, 3, 4.
+>
+> <details><summary>Answer</summary>`[(1, 2), (2, 3), (3, 4), (1, 4)]`</details>
+
+### Capsule 9 · The adjacency list
+
+**Idea.** For **each vertex**, keep the **list of its neighbours**.
+
+```python
+graph = {
+    "A": {"B", "C"},
+    "B": {"A", "C"},
+    "C": {"A", "B", "D"},
+    "D": {"C", "E"},
+    "E": {"D"},
+    "F": set(),
+}
+```
+
+In Python this is a dictionary: the key is a vertex and the value is the set of its neighbours. (“Adjacency list” is the usual name, even when we use sets.)
+
+Now the common questions are short and fast:
+
+```python
+graph["C"]             # the friends of C:           {"A", "B", "D"}
+len(graph["C"])        # the degree of C:            3
+"D" in graph["C"]      # are C and D friends?        True
+```
+
+**Notice.** Every edge appears **twice**: B is in A's set and A is in B's set. That is the handshake theorem again: the sizes of all the sets add up to $2m$.
+
+> [!industry] This is the one you will use
+> Most graph code in industry uses adjacency lists: social networks, route planners, graph databases such as Neo4j, and Python's `networkx` library. The reason is in capsule 11.
+
+> [!try] Quick check
+> Write the adjacency list of the star with hub `"H"` and three other vertices `1`, `2`, `3`.
+>
+> <details><summary>Answer</summary>`{"H": {1, 2, 3}, 1: {"H"}, 2: {"H"}, 3: {"H"}}`</details>
+
+### Capsule 10 · The adjacency matrix
+
+**Idea.** Make a **table** with one row and one column for each vertex. Write **1** if the two vertices are adjacent and **0** if they are not.
+
+| | A | B | C | D | E | F |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| **A** | 0 | 1 | 1 | 0 | 0 | 0 |
+| **B** | 1 | 0 | 1 | 0 | 0 | 0 |
+| **C** | 1 | 1 | 0 | 1 | 0 | 0 |
+| **D** | 0 | 0 | 1 | 0 | 1 | 0 |
+| **E** | 0 | 0 | 0 | 1 | 0 | 0 |
+| **F** | 0 | 0 | 0 | 0 | 0 | 0 |
+
+```python
+matrix = [
+    [0, 1, 1, 0, 0, 0],
+    [1, 0, 1, 0, 0, 0],
+    [1, 1, 0, 1, 0, 0],
+    [0, 0, 1, 0, 1, 0],
+    [0, 0, 0, 1, 0, 0],
+    [0, 0, 0, 0, 0, 0],
+]
+```
+
+**Read three things from it.**
+
+- **It is symmetric:** the entry for (A, B) equals the entry for (B, A), because the graph is undirected. For a directed graph it need not be.
+- **The diagonal is all 0:** no loops.
+- **The sum of a row is the degree** of that vertex. Row C: $1 + 1 + 0 + 1 + 0 + 0 = 3$.
+
+This is the 0/1 matrix of a relation from week 9, with a new name. Go back to the graph lab in capsule 5: it shows the adjacency list, the matrix and the edge list of your graph, all at once.
+
+> [!try] Quick check
+> What does the adjacency matrix of $K_4$ look like?
+>
+> <details><summary>Answer</summary>0 on the diagonal and 1 everywhere else.</details>
+
+### Capsule 11 · Which one should I use?
+
+**Idea.** Count the memory. A matrix always needs $n^2$ cells. An adjacency list needs space only for the edges that **exist**.
+
+With $n$ vertices and $m$ edges:
+
+| | Edge list | Adjacency list | Adjacency matrix |
+|---|---|---|---|
+| Memory | $m$ pairs | $n$ sets, $2m$ entries | $n^2$ cells |
+| “Are $u$ and $v$ adjacent?” | read the whole list | look in $u$'s set: fast | one lookup: fastest |
+| “Who are the neighbours of $u$?” | read the whole list | already there | read a row of $n$ cells |
+| Good for | files, CSV, SQL tables | **most real graphs** | small or very full graphs |
+
+**A real example.** Facebook has about 3 billion users. A matrix would need
+
+$$
+3 \cdot 10^9 \times 3 \cdot 10^9 = 9 \cdot 10^{18} \text{ cells.}
+$$
+
+Even with one **bit** per cell that is more than a million terabytes. And almost every cell would be 0, because a person has a few hundred friends, not three billion. An adjacency list stores only the friendships that exist.
+
+> [!definition] Sparse and dense
+> A graph is **sparse** if it has far fewer edges than it could have, and **dense** if it has most of them. Real networks (friends, roads, web links) are almost always **sparse**. For sparse graphs, use an adjacency list.
+
+> [!try] Quick check
+> A graph has 1,000 vertices, and every vertex has 10 neighbours. How many cells does the matrix have, and how many of them are 1?
+>
+> <details><summary>Answer</summary>$1000^2 = 1{,}000{,}000$ cells. The ones: $1000 \cdot 10 = 10{,}000$ (each edge gives two ones). Only 1% of the matrix is used.</details>
+
+## Part 4 · Same or different, and two real uses
+
+### Capsule 12 · The same graph in two drawings
+
+**Idea.** Two graphs are **isomorphic** if they are **the same graph with other names** (and perhaps another drawing). The connections are identical.
+
+<Graphs items={[
+  { title: 'Graph G', nodes: ['A','B','C','D'], edges: [[0,1],[1,2],[2,3],[3,0]], pos: [[0,0],[100,0],[100,100],[0,100]] },
+  { title: 'Graph H', nodes: ['1','2','3','4'], edges: [[0,1],[1,2],[2,3],[3,0]], pos: [[0,0],[100,0],[0,100],[100,100]] },
+]} caption="They look different: G is a square, H is a bow tie. But both are a ring of four vertices." />
+
+To show it, **rename** the vertices: $A \to 1$, $B \to 2$, $C \to 3$, $D \to 4$. Now check every edge:
+
+| Edge in G | AB | BC | CD | DA |
+|---|:-:|:-:|:-:|:-:|
+| After renaming | 12 | 23 | 34 | 41 |
+| Is it an edge in H? | ✓ | ✓ | ✓ | ✓ |
+
+G has 4 edges and H has 4 edges, and each edge of G became an edge of H. So they are the same graph.
+
+> [!definition] Isomorphic graphs
+> Two graphs are **isomorphic** if there is a one-to-one renaming of the vertices of the first (a bijection, week 9) that turns its edges into exactly the edges of the second.
+
+*Iso* means “same” and *morph* means “shape”: the same shape.
+
+> [!why] Why programmers care
+> A drawing, the names and the order of the rows are **not** part of a graph. Two engineers can store the same network with different IDs. A chemist can draw the same molecule in two ways; chemical databases must recognise that it is one molecule, and that is a graph isomorphism question.
+
+> [!try] Quick check
+> Is a path with vertices 1–2–3 isomorphic to a path with vertices x–z–y (edges xz and zy)?
+>
+> <details><summary>Answer</summary>Yes. Rename $1 \to x$, $2 \to z$, $3 \to y$: the edges 12 and 23 become xz and zy.</details>
+
+### Capsule 13 · A quick “no”: invariants
+
+**Idea.** Before you search for a renaming, **compare some numbers**. If the numbers differ, the graphs cannot be the same.
+
+> [!definition] Invariant
+> An **invariant** is something that renaming cannot change. Three easy ones:
+> 1. the number of **vertices**;
+> 2. the number of **edges**;
+> 3. the **degree sequence**: all the degrees, sorted.
+
+<Graphs items={[
+  { title: 'Path', nodes: ['1','2','3','4'], edges: [[0,1],[1,2],[2,3]], pos: [[0,50],[33,50],[67,50],[100,50]], note: 'Degrees 2, 2, 1, 1' },
+  { title: 'Star', nodes: ['H','1','2','3'], edges: [[0,1],[0,2],[0,3]], pos: [[50,55],[50,0],[98,95],[2,95]], note: 'Degrees 3, 1, 1, 1' },
+  { title: 'Cycle C6', nodes: ['1','2','3','4','5','6'], edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]], note: 'Degrees 2, 2, 2, 2, 2, 2' },
+  { title: 'Two triangles', nodes: ['1','2','3','4','5','6'], edges: [[0,1],[1,2],[2,0],[3,4],[4,5],[5,3]], pos: [[25,0],[50,40],[0,40],[75,60],[100,100],[50,100]], note: 'Degrees 2, 2, 2, 2, 2, 2' },
+]} />
+
+**The path and the star.** Both have 4 vertices and 3 edges. But the star has a vertex of degree 3 and the path does not. The degree sequences differ, so they are **not isomorphic**. Finished.
+
+**The cycle and the two triangles.** Both have 6 vertices, 6 edges and the same degree sequence. Are they isomorphic? **No.** In the cycle you can walk from any vertex to any other; in the two triangles you cannot. The three numbers did not see the difference.
+
+> [!warning] Invariants work in one direction only
+> - Different numbers: **certainly not** isomorphic.
+> - Same numbers: **maybe**. You still have to find a renaming, or find another difference.
+>
+> It is the same logic as a hash: different hashes mean different files; equal hashes mean “look closer”.
+
+> [!note] A famous open problem
+> Nobody knows a fast method that decides isomorphism for **all** pairs of graphs. For small graphs we try; for big ones it is one of the well-known unsolved questions of computer science.
+
+> [!try] Quick check
+> Graph G has degrees 3, 3, 2, 2, 2. Graph H has degrees 4, 2, 2, 2, 2. Both have 5 vertices and 6 edges. Isomorphic?
+>
+> <details><summary>Answer</summary>No. The degree sequences differ: H has a vertex of degree 4 and G does not.</details>
+
+### Capsule 14 · Real use 1: “People you may know”
+
+**Idea.** A friend suggestion is a **friend of a friend**: someone who is not your friend yet but shares friends with you.
+
+Take this small network:
+
+```python
+graph = {
+    "Ada":   {"Bora", "Cem"},
+    "Bora":  {"Ada", "Derya"},
+    "Cem":   {"Ada", "Derya", "Ece"},
+    "Derya": {"Bora", "Cem"},
+    "Ece":   {"Cem"},
+}
+```
+
+Whom should we suggest to **Ada**? Her friends are Bora and Cem. Look at everybody else and count the **mutual friends**: the people who are in both neighbour sets. That is a set intersection from week 8.
+
+| Candidate | Their friends | Mutual friends with Ada | How many |
+|---|---|---|:-:|
+| Derya | Bora, Cem | Bora, Cem | 2 |
+| Ece | Cem | Cem | 1 |
+
+```python
+graph["Ada"] & graph["Derya"]    # {"Bora", "Cem"}
+```
+
+So we suggest Derya first, then Ece. This is, in small, what LinkedIn calls “2nd-degree connections” and what Facebook shows as “People you may know: 2 mutual friends”. You will write this function in the lab.
+
+> [!try] Quick check
+> In the same network, whom do we suggest to **Ece**, and in which order?
+>
+> <details><summary>Answer</summary>Ece's only friend is Cem. Cem's other friends are Ada and Derya, each with 1 mutual friend (Cem). So: Ada and Derya, a tie.</details>
+
+### Capsule 15 · Real use 2: dependencies
+
+**Idea.** “A needs B” is an **arrow** from A to B. All the packages of a project form a **directed graph**.
+
+When you run `pip install flask`, pip also installs packages that you never asked for. Why? Because Flask needs them:
+
+```text
+my-app ──► flask ──────► jinja2
+   │         └─────────► werkzeug
+   └─────► requests ───► urllib3
+```
+
+Read it with this week's words:
+
+- The **out-degree** of a package is the number of packages it **needs** directly. `flask` has out-degree 2 in this picture.
+- The **in-degree** of a package is the number of packages that **need it**. A package with a huge in-degree is one that half the world depends on. If it breaks, or if someone attacks it, everybody feels it.
+- Arrows must never go round in a **circle**: if A needs B and B needs A, neither can be installed first. In Python you know this problem as a **circular import**.
+
+Build tools, `npm`, Docker layers and the cells of a spreadsheet all work on such a graph.
+
+> [!note] Next week
+> “In which order do I install them?”, “Can I get from here to there?”, “How many colours do I need?”: these are questions about **walking** through a graph. That is week 14.
+
+> [!try] Quick check
+> In the picture above, what are the in-degree and the out-degree of `my-app`? What does that tell you?
+>
+> <details><summary>Answer</summary>Out-degree 2 (it needs flask and requests), in-degree 0 (nothing needs it). It is the top of the project: an application, not a library.</details>
+
+## Summary on one page
+
+**A graph** $G = (V, E)$: vertices (dots) and edges (lines). Always ask: what are the vertices, and what does an edge mean?
+
+| Word | Meaning |
+|---|---|
+| adjacent, neighbours | joined by an edge |
+| degree | the number of edges at a vertex |
+| in-degree, out-degree | arrows coming in, arrows going out (directed graphs) |
+| undirected / directed / weighted | plain lines / arrows / lines with numbers |
+| bipartite | two sides; every edge goes across; no odd cycle |
+| isomorphic | the same graph with other names |
+| sparse | far fewer edges than possible |
+
+**Handshake theorem:** the sum of the degrees is $2m$. So the sum is even, and the number of odd vertices is even.
+
+| Shape | Edges |
+|---|:-:|
+| complete graph $K_n$ | $n(n-1)/2$ |
+| cycle $C_n$ | $n$ |
+| path or star with $n$ vertices | $n - 1$ |
+
+**Three ways to store a graph:** edge list (files, SQL), adjacency list (most programs), adjacency matrix (small or dense graphs; $n^2$ cells).
+
+**Invariants** (vertices, edges, degree sequence): different numbers mean “not isomorphic”; equal numbers mean “maybe”.
+
+## Practice
+
+> [!try] Exercises
+> 1. Draw the graph with $V = \{1, 2, 3, 4\}$ and $E = \{12,\ 13,\ 23,\ 34\}$. Write the degree of every vertex and check the handshake theorem.
+> 2. A graph has 7 edges. What is the sum of its degrees?
+> 3. Is there a graph whose four vertices have the degrees 3, 3, 2, 1?
+> 4. A network has 10 routers, and each one is linked to exactly 4 others. How many links?
+> 5. How many edges does $K_7$ have?
+> 6. Which of these are bipartite: $C_5$, $C_8$, $K_3$, a path with 6 vertices?
+> 7. Write the adjacency list and the adjacency matrix of the graph in exercise 1.
+> 8. A star has one hub and 6 other vertices. Write its degree sequence and its number of edges.
+> 9. A directed graph has the arrows $A \to B$, $A \to C$, $B \to C$, $C \to A$. Write the in-degree and the out-degree of every vertex. What do the in-degrees add up to?
+> 10. G is a path with 5 vertices. H is a star with 5 vertices. Both have 4 edges. Are they isomorphic?
+> 11. A social network has 1,000 users, and every user has exactly 20 friends. How many friendships are there? What fraction of the adjacency matrix is 1?
+> 12. A company has 12 offices and wants a full mesh. How many links? How many would a star need?
+
+<details>
+<summary>Answers</summary>
+
+1. A triangle 1, 2, 3 with a tail from 3 to 4. Degrees: 2, 2, 3, 1. Sum: $8 = 2 \cdot 4$. ✓
+2. $2 \cdot 7 = 14$.
+3. No. The sum $3 + 3 + 2 + 1 = 9$ is odd.
+4. The sum of the degrees is 40, so there are 20 links.
+5. $\dfrac{7 \cdot 6}{2} = 21$.
+6. $C_8$ and the path are bipartite. $C_5$ and $K_3$ (a triangle) are odd cycles, so they are not.
+7. List: `{1: {2, 3}, 2: {1, 3}, 3: {1, 2, 4}, 4: {3}}`. Matrix rows: `0110`, `1010`, `1101`, `0010`.
+8. Degree sequence 6, 1, 1, 1, 1, 1, 1; 6 edges.
+9. A: in 1, out 2. B: in 1, out 1. C: in 2, out 1. The in-degrees add up to 4, the number of arrows (and so do the out-degrees).
+10. No. Path: degrees 2, 2, 2, 1, 1. Star: 4, 1, 1, 1, 1.
+11. $\dfrac{1000 \cdot 20}{2} = 10{,}000$ friendships. Ones in the matrix: $20{,}000$ of $1{,}000{,}000$ cells, that is 2%.
+12. Full mesh: $\dfrac{12 \cdot 11}{2} = 66$. Star: 11.
+</details>
+
+## Before the lab
+
+In [Lab 12](/labs/lab-12) you write this week in Python: you build an adjacency list from an edge list, count edges with the handshake theorem, produce the matrix, build $K_n$ and $C_n$, check a bipartite split, compare invariants, and write your own “People you may know”.
